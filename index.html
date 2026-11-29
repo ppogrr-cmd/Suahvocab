@@ -116,6 +116,17 @@ input{font:inherit}
 .tep .tt span{display:block;font-size:12px;color:var(--mut);margin-top:2px}
 .tep .st{font-size:12px;color:var(--acc2)}
 .tlog{display:flex;flex-direction:column;gap:10px;margin:12px 0}
+.tstage{border-radius:16px;padding:12px 10px;background-size:cover;background-position:center;margin-top:12px}
+.trow{display:flex;align-items:flex-end;gap:8px}
+.trow.me{flex-direction:row-reverse}
+.tav{flex:none;width:44px;height:44px;border-radius:50%;object-fit:cover;background:#ddd;border:2px solid rgba(255,255,255,.25);transition:transform .2s,box-shadow .2s}
+.tav.on{transform:scale(1.12);border-color:var(--acc);box-shadow:0 0 0 4px rgba(94,224,176,.25),0 0 18px rgba(94,224,176,.45)}
+.trow .tb{max-width:78%}
+.tb .tail{display:none}
+.tbanner{width:100%;aspect-ratio:16/6;object-fit:cover;border-radius:12px;display:block;margin-bottom:10px}
+.tcast{display:flex;gap:-6px;margin-right:4px}.tcast img{width:30px;height:30px;border-radius:50%;object-fit:cover;border:2px solid var(--card);margin-left:-8px}.tcast img:first-child{margin-left:0}
+.typing{display:inline-flex;gap:4px;align-items:center}.typing i{width:6px;height:6px;border-radius:50%;background:#ff8a7a;animation:tdot 1s infinite}.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes tdot{0%,100%{opacity:.3;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)}}
 .tb{max-width:86%;box-sizing:border-box;overflow-wrap:anywhere;word-break:break-word;padding:11px 14px;border-radius:16px;background:var(--card);line-height:1.5}
 .tb.me{align-self:flex-end;background:#163a30;border:1px solid #2b6b57}
 .tb.cur{outline:2px solid var(--acc)}
@@ -1363,7 +1374,7 @@ function renderTalk(){
   var h='<div class="card" style="display:flex;align-items:center;gap:12px"><div style="flex:1"><h2 style="margin:0">오늘 복습 '+nDue+'개</h2><div class="empty" style="font-size:12px;margin-top:4px">체크한 대사 '+nChk+'개 · ☆를 누르면 복습에 들어가요</div></div><button class="btn" id="tRev"'+(nChk?'':' disabled style="opacity:.4"')+'>복습하기</button></div>';
   h+='<div class="card"><div class="tser"><b>'+esc(s.title)+'</b>'+esc(s.py)+' · '+esc(s.ko)+'<div style="margin-top:8px">'+esc(s.intro)+'</div></div>';
   TK.eps.forEach(function(e){ var p=tProg(e.id);
-    h+='<button class="tep" data-e="'+e.id+'"><span class="no">'+e.no+'</span><span class="tt"><b>'+esc(e.title)+'</b> <small style="color:var(--mut)">'+esc(e.tpy)+'</small><span>'+esc(e.tko)+' · '+e.cast.map(function(c){return esc(TK.chars[c].name)}).join(" × ")+'</span></span><span class="st">'+(p.best?"단계 "+p.best+" 완료":p.at?"진행 중":"")+'</span></button>' });
+    h+='<button class="tep" data-e="'+e.id+'"><span class="tcast">'+e.cast.map(function(k){return '<img src="/img/talk/'+k+'-1.webp" alt="">'}).join("")+'</span><span class="tt"><b>'+esc(e.title)+'</b> <small style="color:var(--mut)">'+esc(e.tpy)+'</small><span>'+esc(e.tko)+' · '+e.cast.map(function(c){return esc(TK.chars[c].name)}).join(" × ")+'</span></span><span class="st">'+(p.best?"단계 "+p.best+" 완료":p.at?"진행 중":"")+'</span></button>' });
   h+='</div><div class="empty" style="font-size:12px;padding:0 4px">역할 하나를 골라 내 대사는 소리 내 읽고, 상대 대사는 앱이 읽어줘요. 대사 옆 ☆를 누르거나 막혀서 넘긴 대사는 복습 카드로 들어가요.</div>';
   $("zTalk").innerHTML=h;
   $("tRev").onclick=function(){ if(zItems().length) setZMode("rev") };
@@ -1480,9 +1491,9 @@ function tLeave(){ ++TGEN; tStopRec(true); tStop(); tMicClose(); TMODE="idle" }
 function renderEp(){
   var e=TE, box=$("zTalk"), c=TK.chars;
   var h='<button class="btn ghost" id="tBack" style="padding:9px 14px;font-size:14px">← 에피소드</button>';
-  h+='<div class="card" style="margin-top:10px"><div class="tser"><b>'+e.no+'화 · '+esc(e.title)+' <small style="font-size:13px;color:var(--mut)">'+esc(e.tpy)+' · '+esc(e.tko)+'</small></b><div style="margin-top:6px">'+esc(e.scene)+'</div></div>';
+  h+='<div class="card" style="margin-top:10px">'+(e.bg?'<img class="tbanner" src="/img/talk/'+e.bg+'.jpg" alt="">':'')+'<div class="tser"><b>'+e.no+'화 · '+esc(e.title)+' <small style="font-size:13px;color:var(--mut)">'+esc(e.tpy)+' · '+esc(e.tko)+'</small></b><div style="margin-top:6px">'+esc(e.scene)+'</div></div>';
   if(TI<0){
-    h+='<h2 style="margin-top:14px">내 역할</h2><div class="seg" id="tRole">'+e.cast.map(function(k){return '<button data-r="'+k+'" class="'+(k===TR?"on":"")+'">'+esc(c[k].name)+'</button>'}).join("")+'</div>';
+    h+='<h2 style="margin-top:14px">내 역할</h2><div class="seg" id="tRole">'+e.cast.map(function(k){return '<button data-r="'+k+'" class="'+(k===TR?"on":"")+'" style="display:flex;align-items:center;justify-content:center;gap:6px"><img src="/img/talk/'+k+'-1.webp" style="width:26px;height:26px;border-radius:50%;object-fit:cover" alt="">'+esc(c[k].name)+'</button>'}).join("")+'</div>';
     h+='<div class="empty" style="font-size:12px;margin-top:6px">'+esc(c[TR].ko)+'</div>';
     h+='<h2 style="margin-top:14px">난이도</h2><div class="seg" id="tLv"><button data-l="1" class="'+(TLV===1?"on":"")+'">보고 읽기</button><button data-l="2" class="'+(TLV===2?"on":"")+'">병음 숨김</button><button data-l="3" class="'+(TLV===3?"on":"")+'">뜻만 보고</button></div>';
     h+='<div class="empty" style="font-size:12px;margin:10px 0 0">시작하면 상대 대사가 끝날 때마다 자동으로 녹음이 켜지고, 말을 멈추면 채점 후 다음 대사로 넘어가요. 장면이 끝나면 내 목소리와 함께 전체를 한 번 더 들려줘요.</div>';
@@ -1499,7 +1510,7 @@ function renderEp(){
       tMicOpen().then(function(){ TI=0; tStep() }).catch(function(){ toast("마이크를 쓸 수 없어서 녹음 없이 진행해요"); TMODE="nomic"; TI=0; tStep() }) };
     return }
   var reviewing=TMODE==="review"||TMODE==="done";
-  h+='</div><div class="tlog" id="tLog">';
+  h+='</div><div class="tstage" style="background-image:linear-gradient(rgba(10,18,32,.80),rgba(10,18,32,.90))'+(e.bg?',url(/img/talk/'+e.bg+'.jpg)':'')+'"><div class="tlog" id="tLog" style="margin:0">';
   var upto=reviewing?e.lines.length-1:Math.min(TI,e.lines.length-1);
   for(var i=0;i<=upto;i++){ var l=e.lines[i], me=tIsMe(l), cur=!reviewing&&i===TI&&me, hd=THEARD[i];
     var body;
@@ -1507,7 +1518,7 @@ function renderEp(){
     else if(cur){
       body=(TLV===3&&!TSHOWK[i]?'<div class="z" style="font-size:16px">'+esc(l.ko)+'</div><div class="k" data-k="'+i+'" style="text-decoration:underline">중국어 보기 (막힘으로 기록)</div>'
         :'<div class="z">'+(hd&&hd.words?tMarkW(l.zh,hd.words):esc(l.zh))+'</div>'+(TLV===1||TSHOWK["p"+i]?'<div class="p">'+esc(l.py)+'</div>':'<div class="k" data-k="p'+i+'" style="text-decoration:underline">병음 보기</div>')+(TLV===1?'<div class="k">'+esc(l.ko)+'</div>':''));
-      if(TMODE==="rec") body+='<div class="heard">🎙 녹음 중 — 말을 멈추면 자동으로 넘어가요<div style="height:5px;background:var(--card2);border-radius:3px;margin-top:6px;overflow:hidden"><div id="tLvl" style="height:100%;width:0;background:#ff8a7a;transition:width .06s"></div></div></div>';
+      if(TMODE==="rec") body+='<div class="heard"><span class="typing"><i></i><i></i><i></i></span> 말하는 중 — 멈추면 자동으로 넘어가요<div style="height:5px;background:var(--card2);border-radius:3px;margin-top:6px;overflow:hidden"><div id="tLvl" style="height:100%;width:0;background:#ff8a7a;transition:width .06s"></div></div></div>';
       else if(TMODE==="check") body+='<div class="heard">채점 중…</div>';
       else if(TMODE==="nospeech") body+='<div class="heard bad">소리가 안 들렸어요. ↺ 다시 녹음을 눌러 주세요.</div>';
     }
@@ -1515,9 +1526,12 @@ function renderEp(){
     if(me&&hd&&(!cur||TMODE==="checked")) body+='<div class="heard">'+(hd.s<0?'<span style="color:var(--mut)">채점 못 함 (녹음은 저장됨)</span>':'들린 말: '+esc(hd.t||"…")+' <b class="'+(hd.s>=0.6?"ok":"bad")+'">'+Math.round(hd.s*100)+'점</b>'+(hd.acc!=null?'<div style="font-size:11px;color:var(--mut);margin-top:2px">정확도 '+hd.acc+' · 유창성 '+hd.flu+' · 완성도 '+hd.comp+'</div>':''))+'</div>';
     if(me&&TMISS[i]&&!cur) body+='<div class="k bad">복습 카드에 넣었어요</div>';
     var on=tChecked(e.id,i), playing=TPLAY===i;
-    h+='<div class="tb'+(me?" me":"")+((i===TI&&!reviewing)||playing?" cur":"")+'"><div class="w" style="display:flex;justify-content:space-between;gap:8px"><span>'+(playing?"🔊 ":"")+esc(c[l.who].name)+(me&&TREC[i]&&reviewing?' · 내 녹음':'')+'</span><button class="tchk" data-c="'+i+'" style="font-size:16px;line-height:1;color:'+(on?'#f0b35a':'var(--mut)')+'">'+(on?'★':'☆')+'</button></div>'+body+'</div>' }
-  if(tAd) tAd.log.forEach(function(m){ h+='<div class="tb'+(m.me?" me":"")+'"><div class="w">'+esc(m.me?c[TR].name:c[tAd.with].name)+' · 애드리브</div><div class="z">'+esc(m.zh)+'</div>'+(m.py?'<div class="p">'+esc(m.py)+'</div>':'')+(m.ko?'<div class="k">'+esc(m.ko)+'</div>':'')+'</div>' });
-  h+='</div>';
+    var speaking=playing||(!reviewing&&i===TI&&((!me&&TMODE==="play")||(me&&(TMODE==="rec"||TMODE==="hear"))));
+    var face=(me&&hd&&hd.s>=0&&hd.s<0.6)?2:(me&&hd&&hd.s>=0.85?1:(l.e||0));
+    h+='<div class="trow'+(me?" me":"")+'"><img class="tav'+(speaking?" on":"")+'" src="/img/talk/'+l.who+'-'+face+'.webp" alt="">'+
+      '<div class="tb'+(me?" me":"")+((i===TI&&!reviewing)||playing?" cur":"")+'"><div class="w" style="display:flex;justify-content:space-between;gap:8px"><span>'+(playing?"🔊 ":"")+esc(c[l.who].name)+(me&&TREC[i]&&reviewing?' · 내 녹음':'')+'</span><button class="tchk" data-c="'+i+'" style="font-size:16px;line-height:1;color:'+(on?'#f0b35a':'var(--mut)')+'">'+(on?'★':'☆')+'</button></div>'+body+'</div></div>' }
+  if(tAd) tAd.log.forEach(function(m){ var who=m.me?TR:tAd.with; h+='<div class="trow'+(m.me?" me":"")+'"><img class="tav" src="/img/talk/'+who+'-1.webp" alt=""><div class="tb'+(m.me?" me":"")+'"><div class="w">'+esc(c[who].name)+' · 애드리브</div><div class="z">'+esc(m.zh)+'</div>'+(m.py?'<div class="p">'+esc(m.py)+'</div>':'')+(m.ko?'<div class="k">'+esc(m.ko)+'</div>':'')+'</div></div>' });
+  h+='</div></div>';
   var mine=TI<e.lines.length&&tIsMe(e.lines[TI]);
   if(TMODE==="review") h+='<div class="tctl"><div style="flex:3;align-self:center;font-size:14px">🎧 내 녹음과 함께 장면 전체를 다시 듣는 중</div><button class="btn ghost" id="tRevSkip">건너뛰기</button></div>';
   else if(TMODE==="done"){ var me=e.lines.filter(tIsMe).length, miss=Object.keys(TMISS).length, sc=Object.keys(THEARD).map(function(k){return THEARD[k].s}).filter(function(x){return x>=0}), avg=sc.length?Math.round(sc.reduce(function(a,b){return a+b},0)/sc.length*100):null;
@@ -1526,8 +1540,8 @@ function renderEp(){
       (aiOn?'<button class="btn ghost full" id="tAdlib">'+(tAd?"애드리브 이어가기":"애드리브: 같은 상황에서 자유 대화")+'</button>':'')+
       (tAd?'<input class="tin" id="tAdIn" placeholder="중국어로 적어 보세요"><div class="tctl" style="margin-top:8px"><button class="btn" id="tAdSend">보내기</button></div>':'')+'</div>' }
   else if(TMODE==="pause") h+='<div class="tctl"><button class="btn mic" id="tResume">▶ 이어서 하기</button></div>';
-  else if(mine) h+='<div class="tctl"><button class="btn ghost" id="tPause">⏸</button><button class="btn ghost" id="tHear">🔊 모범</button><button class="btn ghost" id="tRetry">↺ 다시 녹음</button><button class="btn ghost" id="tPass">넘기기</button></div>'+(TMODE==="nomic"?'<div class="empty" style="font-size:12px;margin-top:6px">마이크를 쓸 수 없어요. 소리 내 읽고 ‘넘기기’를 눌러 주세요.</div>':'');
-  else h+='<div class="tctl"><button class="btn ghost" id="tPause">⏸ 일시정지</button><button class="btn ghost" id="tSkip">상대 대사 건너뛰기</button></div>';
+  else if(mine) h+='<div class="tctl"><button class="btn ghost" id="tPause">멈춤</button><button class="btn ghost" id="tHear">🔊 모범</button><button class="btn ghost" id="tRetry">↺ 다시</button><button class="btn ghost" id="tPass">넘기기</button></div>'+(TMODE==="nomic"?'<div class="empty" style="font-size:12px;margin-top:6px">마이크를 쓸 수 없어요. 소리 내 읽고 ‘넘기기’를 눌러 주세요.</div>':'');
+  else h+='<div class="tctl"><button class="btn ghost" id="tPause">멈춤</button><button class="btn ghost" id="tSkip">상대 대사 건너뛰기</button></div>';
   box.innerHTML=h;
   $("tBack").onclick=function(){ tLeave(); TI=-1; renderEp() };
   Array.prototype.forEach.call(box.querySelectorAll("[data-k]"),function(b){b.onclick=function(){ var k=b.dataset.k; TSHOWK[k]=1; if(/^\d+$/.test(k)) tMiss(+k); renderEp() }});
