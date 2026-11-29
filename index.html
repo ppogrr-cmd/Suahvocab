@@ -1369,7 +1369,7 @@ function renderTalk(){
   $("tRev").onclick=function(){ if(zItems().length) setZMode("rev") };
   Array.prototype.forEach.call($("zTalk").querySelectorAll(".tep"),function(b){b.onclick=function(){ openEp(b.dataset.e) }});
 }
-function openEp(id){ TE=TK.eps.filter(function(e){return e.id===id})[0]; TR=TE.cast[0]; TI=-1; THEARD={}; TMISS={}; TSHOWK={}; tAd=null; renderEp(); window.scrollTo(0,0) }
+function openEp(id){ if(typeof tLeave==='function') tLeave(); TE=TK.eps.filter(function(e){return e.id===id})[0]; TR=TR&&TE.cast.indexOf(TR)>=0?TR:TE.cast[0]; TI=-1; TREC={}; TPLAY=-1; THEARD={}; TMISS={}; TSHOWK={}; tAd=null; renderEp(); window.scrollTo(0,0) }
 function tVoice(g){ var vs=(window.speechSynthesis&&speechSynthesis.getVoices()||[]).filter(function(v){return /zh[-_]CN|cmn/i.test(v.lang)});
   var pick=vs.filter(function(v){return g==="m"?/(li-?mu|yu-?shu|male|男)/i.test(v.name):/(ting|mei|female|女|yun)/i.test(v.name)})[0]; return pick||vs[0]||null }
 var TA=null, TTS_OK=true;
@@ -1394,24 +1394,89 @@ function tMark(target,heard){ /* 대본 글자 중 못 들은 글자 표시 */ v
 function tIsMe(l){ return l.who===TR }
 function tMiss(i){ var l=TE.lines[i], id="t:"+TE.id+":"+i, r=D.zh[id]||{};
   TMISS[i]=1; setItem("zh",id,Object.assign({},r,{zh:l.zh,py:l.py,ko:l.ko,src:TK.series.title+" "+TE.no+"화",seen:r.seen||today(),lv:0,due:shift(today(),1),n:r.n||0,del:false})) }
-function tNext(){ TI++; while(TI<TE.lines.length && !tIsMe(TE.lines[TI])){ var l=TE.lines[TI], k=TI; renderEp(); return tSpeak(l.zh,TK.chars[l.who],function(){ if(TI===k) setTimeout(function(){ if(TI===k) tNext() },350) }) }
-  renderEp(); if(TI>=TE.lines.length) tFinish() }
+/* ---- 자동 진행: 상대 대사 재생 → 내 차례 자동 녹음(말 끝나면 자동 종료) → 채점 → 다음 … → 끝나면 전체 다시 듣기 ---- */
+var TMODE="idle", TREC={}, TMIC=null, TRECR=null, TTIMER=null, TLEVEL=0, TPLAY=-1, TGEN=0;
+function tMicOpen(){
+  if(TMIC) { try{ TMIC.ctx.resume() }catch(e){} return Promise.resolve(TMIC) }
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder) return Promise.reject(new Error("no-mic"));
+  var AC=window.AudioContext||window.webkitAudioContext, ctx=new AC();
+  return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}).then(function(st){
+    var src=ctx.createMediaStreamSource(st), an=ctx.createAnalyser(); an.fftSize=1024; src.connect(an);
+    TMIC={stream:st,ctx:ctx,an:an,buf:new Float32Array(an.fftSize)}; return TMIC });
+}
+function tMicClose(){ if(!TMIC) return; try{ TMIC.stream.getTracks().forEach(function(t){t.stop()}); TMIC.ctx.close() }catch(e){} TMIC=null }
+function tRms(){ var m=TMIC; m.an.getFloatTimeDomainData(m.buf); var s=0; for(var i=0;i<m.buf.length;i++) s+=m.buf[i]*m.buf[i]; return Math.sqrt(s/m.buf.length) }
+function tRecMime(){ var c=["audio/mp4","audio/webm;codecs=opus","audio/webm","audio/ogg"]; for(var i=0;i<c.length;i++) if(MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(c[i])) return c[i]; return "" }
+function tStopRec(discard){ clearInterval(TTIMER); TTIMER=null; if(TRECR){ TRECR._discard=!!discard; try{ if(TRECR.state!=="inactive") TRECR.stop() }catch(e){} } }
+/* 내 차례: 녹음 시작 → 소리 감지 → 1.2초 조용하면 자동 종료 */
+function tRecord(i){
+  var gen=++TGEN; tStop();
+  tMicOpen().then(function(m){
+    if(gen!==TGEN) return;
+    var chunks=[], mime=tRecMime(), rec=new MediaRecorder(m.stream,mime?{mimeType:mime}:undefined); TRECR=rec;
+    rec.ondataavailable=function(ev){ if(ev.data&&ev.data.size) chunks.push(ev.data) };
+    rec.onstop=function(){ TRECR=null; if(rec._discard||gen!==TGEN) return;
+      if(!rec._spoke){ TMODE="nospeech"; renderEp(); return }
+      var blob=new Blob(chunks,{type:rec.mimeType||mime||"audio/mp4"});
+      if(TREC[i]&&TREC[i].url) URL.revokeObjectURL(TREC[i].url);
+      TREC[i]={blob:blob,url:URL.createObjectURL(blob)}; TMODE="check"; renderEp(); tCheck(i,blob,gen) };
+    rec.start(200); TMODE="rec"; renderEp();
+    var t0=Date.now(), noise=0, nN=0, spoke=0, quiet=0, last=Date.now();
+    TTIMER=setInterval(function(){
+      var v=tRms(), now=Date.now(), dt=now-last; last=now; TLEVEL=v;
+      var bar=$("tLvl"); if(bar) bar.style.width=Math.min(100,Math.round(v*900))+"%";
+      if(now-t0<350){ noise+=v; nN++; return }
+      var thr=Math.max(0.018,(noise/Math.max(1,nN))*3);
+      if(v>thr){ spoke+=dt; quiet=0 } else if(spoke>180) quiet+=dt;
+      if(spoke>180) rec._spoke=true;
+      if((rec._spoke&&quiet>1200)||now-t0>20000||(!rec._spoke&&now-t0>9000)){ clearInterval(TTIMER); TTIMER=null; try{rec.stop()}catch(e){} }
+    },60);
+  }).catch(function(){ TMODE="nomic"; renderEp() });
+}
+function tToWav(blob){
+  return blob.arrayBuffer().then(function(ab){ var AC=window.AudioContext||window.webkitAudioContext, ctx=TMIC?TMIC.ctx:new AC();
+    return new Promise(function(ok,ng){ ctx.decodeAudioData(ab,ok,ng) }) }).then(function(abuf){
+    var OC=window.OfflineAudioContext||window.webkitOfflineAudioContext, sr=16000, len=Math.ceil(abuf.duration*sr), oc=new OC(1,len,sr);
+    var s=oc.createBufferSource(); s.buffer=abuf; s.connect(oc.destination); s.start(0);
+    return oc.startRendering() }).then(function(r){
+    var d=r.getChannelData(0), n=d.length, buf=new ArrayBuffer(44+n*2), v=new DataView(buf);
+    function w(o,s){ for(var k=0;k<s.length;k++) v.setUint8(o+k,s.charCodeAt(k)) }
+    w(0,"RIFF"); v.setUint32(4,36+n*2,true); w(8,"WAVE"); w(12,"fmt "); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true);
+    v.setUint32(24,16000,true); v.setUint32(28,32000,true); v.setUint16(32,2,true); v.setUint16(34,16,true); w(36,"data"); v.setUint32(40,n*2,true);
+    for(var k=0;k<n;k++){ var x=Math.max(-1,Math.min(1,d[k])); v.setInt16(44+k*2,x<0?x*0x8000:x*0x7fff,true) }
+    var u=new Uint8Array(buf), bin=""; for(var q=0;q<u.length;q+=0x8000) bin+=String.fromCharCode.apply(null,u.subarray(q,q+0x8000)); return btoa(bin) });
+}
+function tCheck(i,blob,gen){
+  var l=TE.lines[i];
+  tToWav(blob).then(function(b64){ return api("/api/stt",{body:{ref:l.zh,wav:b64}}) }).then(function(j){
+    if(gen!==TGEN) return;
+    if(j._s===200){ THEARD[i]={t:j.text,s:(j.pron||0)/100,acc:j.acc,flu:j.flu,comp:j.comp,words:j.words||[]}; if((j.pron||0)<60) tMiss(i) }
+    else THEARD[i]={t:"",s:-1};
+    TMODE="checked"; renderEp(); setTimeout(function(){ if(gen===TGEN&&TMODE==="checked") tNext() },1400);
+  }).catch(function(){ if(gen!==TGEN) return; THEARD[i]={t:"",s:-1}; TMODE="checked"; renderEp(); setTimeout(function(){ if(gen===TGEN&&TMODE==="checked") tNext() },900) });
+}
+function tMarkW(target,words){ var bad=new Array(target.length).fill(false), pos=0;
+  (words||[]).forEach(function(w){ var k=target.indexOf(w.w,pos); if(k<0) return; if(w.err==="Omission"||w.err==="Mispronunciation"||w.acc<60) for(var q=k;q<k+w.w.length;q++) bad[q]=true; pos=k+w.w.length });
+  var out=""; for(var q=0;q<target.length;q++) out+=bad[q]?'<i>'+esc(target[q])+'</i>':esc(target[q]); return out }
+function tStep(){ /* 현재 줄 실행 */
+  var gen=++TGEN; if(TI>=TE.lines.length){ tReview(); return }
+  var l=TE.lines[TI];
+  if(tIsMe(l)){ tRecord(TI); return }
+  TMODE="play"; renderEp();
+  tSpeak(l.zh,TK.chars[l.who],function(){ if(gen!==TGEN) return; setTimeout(function(){ if(gen===TGEN&&TMODE==="play") tNext() },300) });
+}
+function tNext(){ TI++; tStep() }
+/* 끝: 내 녹음 + 상대 음성으로 장면 전체를 한 번 더 */
+function tReview(){ var gen=++TGEN; tStopRec(true); TMODE="review"; TPLAY=-1; renderEp();
+  (function go(k){ if(gen!==TGEN) return; if(k>=TE.lines.length){ TPLAY=-1; TMODE="done"; tFinish(); return }
+    TPLAY=k; renderEp(); var l=TE.lines[k], nxt=function(){ if(gen===TGEN) setTimeout(function(){ go(k+1) },250) };
+    if(tIsMe(l)&&TREC[k]){ tStop(); if(!TA) TA=new Audio(); TA.onended=nxt; TA.onerror=nxt; TA.src=TREC[k].url; var p=TA.play(); if(p&&p.catch) p.catch(nxt) }
+    else tSpeak(l.zh,TK.chars[l.who],nxt) })(0);
+}
 function tFinish(){ var me=TE.lines.filter(tIsMe).length, miss=Object.keys(TMISS).length, p=tProg(TE.id);
   setItem("zh","e:"+TE.id,{at:Date.now(),best:Math.max(p.best||0,miss?0:TLV)||p.best||0,last:TLV,ok:me-miss,tot:me}); renderEp() }
-function tListen(i){
-  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!SR){ toast("이 기기는 음성 인식을 못 해요. 읽고 ‘다음’을 눌러 주세요"); return }
-  if(tRec&&recog){ try{recog.stop()}catch(e){} return }
-  tStop(); recog=new SR(); recog.lang="zh-CN"; recog.interimResults=true; recog.continuous=false; recog.maxAlternatives=3;
-  var best="";
-  recog.onresult=function(e){ var t=""; for(var k=0;k<e.results.length;k++){ var alts=e.results[k], pick=alts[0].transcript;
-      for(var a=1;a<alts.length;a++) if(tScore(TE.lines[i].zh,alts[a].transcript)>tScore(TE.lines[i].zh,pick)) pick=alts[a].transcript; t+=pick }
-    best=t; THEARD[i]={t:t,s:tScore(TE.lines[i].zh,t)}; renderEp() };
-  recog.onend=function(){ tRec=false; var h=THEARD[i]; renderEp();
-    if(h&&h.s>=0.8){ if(TLV===3&&!TSHOWK[i]){} setTimeout(function(){ if(TI===i) tNext() },900) } };
-  recog.onerror=function(e){ tRec=false; renderEp(); if(e.error==="not-allowed") toast("마이크 권한을 허용해 주세요") };
-  tRec=true; renderEp(); try{recog.start()}catch(e){ tRec=false; renderEp() }
-}
+function tPause(){ ++TGEN; tStopRec(true); tStop(); TMODE="pause"; renderEp() }
+function tLeave(){ ++TGEN; tStopRec(true); tStop(); tMicClose(); TMODE="idle" }
 function renderEp(){
   var e=TE, box=$("zTalk"), c=TK.chars;
   var h='<button class="btn ghost" id="tBack" style="padding:9px 14px;font-size:14px">← 에피소드</button>';
@@ -1420,53 +1485,67 @@ function renderEp(){
     h+='<h2 style="margin-top:14px">내 역할</h2><div class="seg" id="tRole">'+e.cast.map(function(k){return '<button data-r="'+k+'" class="'+(k===TR?"on":"")+'">'+esc(c[k].name)+'</button>'}).join("")+'</div>';
     h+='<div class="empty" style="font-size:12px;margin-top:6px">'+esc(c[TR].ko)+'</div>';
     h+='<h2 style="margin-top:14px">난이도</h2><div class="seg" id="tLv"><button data-l="1" class="'+(TLV===1?"on":"")+'">보고 읽기</button><button data-l="2" class="'+(TLV===2?"on":"")+'">병음 숨김</button><button data-l="3" class="'+(TLV===3?"on":"")+'">뜻만 보고</button></div>';
-    h+='<button class="btn full" id="tGo">시작</button></div>';
+    h+='<div class="empty" style="font-size:12px;margin:10px 0 0">시작하면 상대 대사가 끝날 때마다 자동으로 녹음이 켜지고, 말을 멈추면 채점 후 다음 대사로 넘어가요. 장면이 끝나면 내 목소리와 함께 전체를 한 번 더 들려줘요.</div>';
+    h+='<button class="btn full" id="tGo">🎙 시작</button></div>';
     h+='<div class="card"><h2>대본 <span style="font-size:12px;color:var(--mut);font-weight:400">☆ 눌러서 복습에 넣기</span></h2>'+e.lines.map(function(l,i){ var on=tChecked(e.id,i);
       return '<div class="zrow" style="display:flex;gap:10px"><button class="tchk" data-c="'+i+'" style="font-size:20px;color:'+(on?'#f0b35a':'var(--mut)')+'">'+(on?'★':'☆')+'</button><div style="flex:1"><span class="lv">'+esc(c[l.who].name)+'</span><div class="z">'+esc(l.zh)+'</div><div class="p">'+esc(l.py)+'</div><div class="k">'+esc(l.ko)+'</div></div></div>' }).join("")+'</div>';
     h+='<div class="card"><h2>표현 노트</h2>'+e.notes.map(function(n){return '<div class="tnote"><b>'+esc(n[0])+'</b><span>'+esc(n[1])+'</span>'+esc(n[2])+'</div>'}).join("")+'</div>';
     box.innerHTML=h;
-    $("tBack").onclick=function(){ tStop(); renderTalk() };
+    $("tBack").onclick=function(){ tLeave(); renderTalk() };
     Array.prototype.forEach.call(box.querySelectorAll("#tRole button"),function(b){b.onclick=function(){TR=b.dataset.r; renderEp()}});
     Array.prototype.forEach.call(box.querySelectorAll("#tLv button"),function(b){b.onclick=function(){TLV=+b.dataset.l; renderEp()}});
     Array.prototype.forEach.call(box.querySelectorAll(".tchk"),function(b){b.onclick=function(){ tToggle(e.id,+b.dataset.c); renderEp() }});
-    $("tGo").onclick=function(){ /* iOS: 첫 음성은 사용자 터치 안에서 */ try{speechSynthesis.speak(new SpeechSynthesisUtterance(""))}catch(x){} tUnlock(); tNext() };
+    $("tGo").onclick=function(){ /* iOS: 소리·마이크는 첫 터치 안에서 열어야 함 */ tUnlock(); TREC={}; THEARD={}; TMISS={}; TSHOWK={};
+      tMicOpen().then(function(){ TI=0; tStep() }).catch(function(){ toast("마이크를 쓸 수 없어서 녹음 없이 진행해요"); TMODE="nomic"; TI=0; tStep() }) };
     return }
+  var reviewing=TMODE==="review"||TMODE==="done";
   h+='</div><div class="tlog" id="tLog">';
-  for(var i=0;i<=Math.min(TI,e.lines.length-1);i++){ var l=e.lines[i], me=tIsMe(l), cur=i===TI&&me, hd=THEARD[i];
+  var upto=reviewing?e.lines.length-1:Math.min(TI,e.lines.length-1);
+  for(var i=0;i<=upto;i++){ var l=e.lines[i], me=tIsMe(l), cur=!reviewing&&i===TI&&me, hd=THEARD[i];
     var body;
-    if(!me) body='<div class="z">'+esc(l.zh)+'</div><div class="p">'+esc(l.py)+'</div>'+(TSHOWK["o"+i]||TLV===1?'<div class="k">'+esc(l.ko)+'</div>':'<div class="k" data-k="o'+i+'" style="text-decoration:underline">뜻 보기</div>');
-    else if(cur){ var reveal=TSHOWK[i]||TLV===1;
+    if(!me) body='<div class="z">'+esc(l.zh)+'</div><div class="p">'+esc(l.py)+'</div>'+(reviewing||TSHOWK["o"+i]||TLV===1?'<div class="k">'+esc(l.ko)+'</div>':'<div class="k" data-k="o'+i+'" style="text-decoration:underline">뜻 보기</div>');
+    else if(cur){
       body=(TLV===3&&!TSHOWK[i]?'<div class="z" style="font-size:16px">'+esc(l.ko)+'</div><div class="k" data-k="'+i+'" style="text-decoration:underline">중국어 보기 (막힘으로 기록)</div>'
-        :'<div class="z">'+(hd?tMark(l.zh,hd.t):esc(l.zh))+'</div>'+(TLV===1||TSHOWK["p"+i]?'<div class="p">'+esc(l.py)+'</div>':'<div class="k" data-k="p'+i+'" style="text-decoration:underline">병음 보기</div>')+(TLV===1?'<div class="k">'+esc(l.ko)+'</div>':''));
-      if(hd) body+='<div class="heard">들린 말: '+esc(hd.t||"…")+' <b class="'+(hd.s>=0.8?"ok":"bad")+'">'+Math.round(hd.s*100)+'%</b></div>'; }
-    else body='<div class="z">'+esc(l.zh)+'</div><div class="p">'+esc(l.py)+'</div><div class="k">'+esc(l.ko)+'</div>'+(TMISS[i]?'<div class="k bad">막혀서 복습에 넣었어요</div>':hd?'<div class="k ok">'+Math.round(hd.s*100)+'%</div>':'');
-    var on=tChecked(e.id,i);
-    h+='<div class="tb'+(me?" me":"")+(i===TI?" cur":"")+'"><div class="w" style="display:flex;justify-content:space-between;gap:8px"><span>'+esc(c[l.who].name)+'</span><button class="tchk" data-c="'+i+'" style="font-size:16px;line-height:1;color:'+(on?'#f0b35a':'var(--mut)')+'">'+(on?'★':'☆')+'</button></div>'+body+'</div>' }
+        :'<div class="z">'+(hd&&hd.words?tMarkW(l.zh,hd.words):esc(l.zh))+'</div>'+(TLV===1||TSHOWK["p"+i]?'<div class="p">'+esc(l.py)+'</div>':'<div class="k" data-k="p'+i+'" style="text-decoration:underline">병음 보기</div>')+(TLV===1?'<div class="k">'+esc(l.ko)+'</div>':''));
+      if(TMODE==="rec") body+='<div class="heard">🎙 녹음 중 — 말을 멈추면 자동으로 넘어가요<div style="height:5px;background:var(--card2);border-radius:3px;margin-top:6px;overflow:hidden"><div id="tLvl" style="height:100%;width:0;background:#ff8a7a;transition:width .06s"></div></div></div>';
+      else if(TMODE==="check") body+='<div class="heard">채점 중…</div>';
+      else if(TMODE==="nospeech") body+='<div class="heard bad">소리가 안 들렸어요. ↺ 다시 녹음을 눌러 주세요.</div>';
+    }
+    else body='<div class="z">'+(hd&&hd.words?tMarkW(l.zh,hd.words):esc(l.zh))+'</div><div class="p">'+esc(l.py)+'</div><div class="k">'+esc(l.ko)+'</div>';
+    if(me&&hd&&(!cur||TMODE==="checked")) body+='<div class="heard">'+(hd.s<0?'<span style="color:var(--mut)">채점 못 함 (녹음은 저장됨)</span>':'들린 말: '+esc(hd.t||"…")+' <b class="'+(hd.s>=0.6?"ok":"bad")+'">'+Math.round(hd.s*100)+'점</b>'+(hd.acc!=null?'<div style="font-size:11px;color:var(--mut);margin-top:2px">정확도 '+hd.acc+' · 유창성 '+hd.flu+' · 완성도 '+hd.comp+'</div>':''))+'</div>';
+    if(me&&TMISS[i]&&!cur) body+='<div class="k bad">복습 카드에 넣었어요</div>';
+    var on=tChecked(e.id,i), playing=TPLAY===i;
+    h+='<div class="tb'+(me?" me":"")+((i===TI&&!reviewing)||playing?" cur":"")+'"><div class="w" style="display:flex;justify-content:space-between;gap:8px"><span>'+(playing?"🔊 ":"")+esc(c[l.who].name)+(me&&TREC[i]&&reviewing?' · 내 녹음':'')+'</span><button class="tchk" data-c="'+i+'" style="font-size:16px;line-height:1;color:'+(on?'#f0b35a':'var(--mut)')+'">'+(on?'★':'☆')+'</button></div>'+body+'</div>' }
   if(tAd) tAd.log.forEach(function(m){ h+='<div class="tb'+(m.me?" me":"")+'"><div class="w">'+esc(m.me?c[TR].name:c[tAd.with].name)+' · 애드리브</div><div class="z">'+esc(m.zh)+'</div>'+(m.py?'<div class="p">'+esc(m.py)+'</div>':'')+(m.ko?'<div class="k">'+esc(m.ko)+'</div>':'')+'</div>' });
   h+='</div>';
-  if(TI<e.lines.length){ var L=e.lines[TI];
-    if(tIsMe(L)) h+='<div class="tctl"><button class="btn mic'+(tRec?" on":"")+'" id="tMic">'+(tRec?"듣는 중… 눌러서 끝":"🎤 말하기")+'</button><button class="btn ghost" id="tHear">🔊 모범</button><button class="btn ghost" id="tPass">'+(THEARD[TI]&&THEARD[TI].s>=0.8?"다음":"막힘·다음")+'</button></div>';
-    else h+='<div class="tctl"><button class="btn ghost" id="tSkip">상대 대사 건너뛰기</button></div>' }
-  else { var me=e.lines.filter(tIsMe).length, miss=Object.keys(TMISS).length;
-    h+='<div class="card" style="text-align:center"><h2 style="justify-content:center">장면 끝</h2><div class="empty">내 대사 '+me+'개 중 '+(me-miss)+'개 통과'+(miss?' · 막힌 '+miss+'개는 내일 복습 카드로 나와요':'')+'</div>'+
-      '<div class="tctl" style="margin-top:10px"><button class="btn ghost" id="tAgain">다시 하기</button>'+(TLV<3?'<button class="btn" id="tUp">다음 난이도</button>':'')+'</div>'+
-      (aiOn?'<button class="btn ghost full" id="tAdlib">'+(tAd?"애드리브 이어가기":"애드리브: 같은 상황에서 자유 대화")+'</button>':'<div class="empty" style="font-size:12px;margin-top:8px">AI가 연결되면 같은 상황에서 자유 대화(애드리브)도 할 수 있어요.</div>')+
-      (tAd?'<input class="tin" id="tAdIn" placeholder="중국어로 말하거나 적어 보세요"><div class="tctl" style="margin-top:8px"><button class="btn mic" id="tAdMic">🎤 말하기</button><button class="btn" id="tAdSend">보내기</button></div>':'')+'</div>' }
+  var mine=TI<e.lines.length&&tIsMe(e.lines[TI]);
+  if(TMODE==="review") h+='<div class="tctl"><div style="flex:3;align-self:center;font-size:14px">🎧 내 녹음과 함께 장면 전체를 다시 듣는 중</div><button class="btn ghost" id="tRevSkip">건너뛰기</button></div>';
+  else if(TMODE==="done"){ var me=e.lines.filter(tIsMe).length, miss=Object.keys(TMISS).length, sc=Object.keys(THEARD).map(function(k){return THEARD[k].s}).filter(function(x){return x>=0}), avg=sc.length?Math.round(sc.reduce(function(a,b){return a+b},0)/sc.length*100):null;
+    h+='<div class="card" style="text-align:center"><h2 style="justify-content:center">장면 끝</h2><div class="empty">내 대사 '+me+'개 중 '+(me-miss)+'개 통과'+(avg!=null?' · 평균 '+avg+'점':'')+(miss?'<br>60점 아래·막힌 '+miss+'개는 내일 복습 카드로 나와요':'')+'</div>'+
+      '<div class="tctl" style="margin-top:10px"><button class="btn ghost" id="tReplay">🎧 다시 듣기</button><button class="btn ghost" id="tAgain">다시 하기</button>'+(TLV<3?'<button class="btn" id="tUp">다음 난이도</button>':'')+'</div>'+
+      (aiOn?'<button class="btn ghost full" id="tAdlib">'+(tAd?"애드리브 이어가기":"애드리브: 같은 상황에서 자유 대화")+'</button>':'')+
+      (tAd?'<input class="tin" id="tAdIn" placeholder="중국어로 적어 보세요"><div class="tctl" style="margin-top:8px"><button class="btn" id="tAdSend">보내기</button></div>':'')+'</div>' }
+  else if(TMODE==="pause") h+='<div class="tctl"><button class="btn mic" id="tResume">▶ 이어서 하기</button></div>';
+  else if(mine) h+='<div class="tctl"><button class="btn ghost" id="tPause">⏸</button><button class="btn ghost" id="tHear">🔊 모범</button><button class="btn ghost" id="tRetry">↺ 다시 녹음</button><button class="btn ghost" id="tPass">넘기기</button></div>'+(TMODE==="nomic"?'<div class="empty" style="font-size:12px;margin-top:6px">마이크를 쓸 수 없어요. 소리 내 읽고 ‘넘기기’를 눌러 주세요.</div>':'');
+  else h+='<div class="tctl"><button class="btn ghost" id="tPause">⏸ 일시정지</button><button class="btn ghost" id="tSkip">상대 대사 건너뛰기</button></div>';
   box.innerHTML=h;
-  $("tBack").onclick=function(){ tStop(); try{recog&&recog.abort()}catch(x){} TI=-1; renderEp() };
+  $("tBack").onclick=function(){ tLeave(); TI=-1; renderEp() };
   Array.prototype.forEach.call(box.querySelectorAll("[data-k]"),function(b){b.onclick=function(){ var k=b.dataset.k; TSHOWK[k]=1; if(/^\d+$/.test(k)) tMiss(+k); renderEp() }});
   Array.prototype.forEach.call(box.querySelectorAll(".tchk"),function(b){b.onclick=function(ev){ ev.stopPropagation(); tToggle(e.id,+b.dataset.c); renderEp() }});
-  if($("tMic")) $("tMic").onclick=function(){ tListen(TI) };
-  if($("tHear")) $("tHear").onclick=function(){ tSpeak(e.lines[TI].zh,c[TR]) };
-  if($("tPass")) $("tPass").onclick=function(){ var hd=THEARD[TI]; if(!(hd&&hd.s>=0.8)) tMiss(TI); tNext() };
-  if($("tSkip")) $("tSkip").onclick=function(){ tStop(); tNext() };
-  if($("tAgain")) $("tAgain").onclick=function(){ openEp(e.id) };
-  if($("tUp")) $("tUp").onclick=function(){ TLV++; openEp(e.id) };
+  if($("tPause")) $("tPause").onclick=tPause;
+  if($("tResume")) $("tResume").onclick=function(){ tUnlock(); tMicOpen().catch(function(){}).then(function(){ tStep() }) };
+  if($("tHear")) $("tHear").onclick=function(){ var g=++TGEN; tStopRec(true); TMODE="hear"; renderEp(); tSpeak(e.lines[TI].zh,c[TR],function(){ if(g===TGEN) tRecord(TI) }) };
+  if($("tRetry")) $("tRetry").onclick=function(){ delete THEARD[TI]; delete TMISS[TI]; tRecord(TI) };
+  if($("tPass")) $("tPass").onclick=function(){ ++TGEN; tStopRec(true); if(!(THEARD[TI]&&THEARD[TI].s>=0.6)) tMiss(TI); tNext() };
+  if($("tSkip")) $("tSkip").onclick=function(){ ++TGEN; tStop(); tNext() };
+  if($("tRevSkip")) $("tRevSkip").onclick=function(){ ++TGEN; tStop(); TPLAY=-1; TMODE="done"; tFinish() };
+  if($("tReplay")) $("tReplay").onclick=function(){ tUnlock(); tReview() };
+  if($("tAgain")) $("tAgain").onclick=function(){ tLeave(); openEp(e.id) };
+  if($("tUp")) $("tUp").onclick=function(){ tLeave(); TLV++; openEp(e.id) };
   if($("tAdlib")) $("tAdlib").onclick=function(){ if(!tAd){ tAd={with:e.cast.filter(function(k){return k!==TR})[0],log:[]}; } renderEp(); setTimeout(function(){ $("tAdIn")&&$("tAdIn").focus() },50) };
   if($("tAdSend")) $("tAdSend").onclick=function(){ tAdSay($("tAdIn").value) };
-  if($("tAdMic")) $("tAdMic").onclick=function(){ var SR=window.SpeechRecognition||window.webkitSpeechRecognition; if(!SR) return toast("음성 인식이 안 돼요. 적어서 보내 주세요");
-    var r=new SR(); r.lang="zh-CN"; r.onresult=function(ev){ $("tAdIn").value=ev.results[0][0].transcript }; r.onend=function(){ if($("tAdIn").value) tAdSay($("tAdIn").value) }; r.start(); $("tAdMic").textContent="듣는 중…" };
-  var lg=$("tLog"); if(lg&&lg.lastElementChild){ var rr=lg.lastElementChild.getBoundingClientRect(); window.scrollTo({left:0,top:Math.max(0,window.scrollY+rr.top-window.innerHeight*0.45),behavior:"smooth"}) }
+  var lg=$("tLog"), tgt=lg&&(lg.querySelector(".tb.cur")||(TMODE!=="done"?lg.lastElementChild:null));
+  if(tgt){ var rr=tgt.getBoundingClientRect(); window.scrollTo({left:0,top:Math.max(0,window.scrollY+rr.top-window.innerHeight*0.4),behavior:"smooth"}) }
 }
 function tAdSay(txt){ txt=String(txt||"").trim(); if(!txt) return; tAd.log.push({me:true,zh:txt}); renderEp(); toast("상대가 생각 중…");
   api("/api/talk",{body:{scene:TE.title+" — "+TE.scene,me:TK.chars[TR],you:TK.chars[tAd.with],script:TE.lines.slice(-4).map(function(l){return TK.chars[l.who].name+"："+l.zh}),log:tAd.log.slice(-12).map(function(m){return {me:!!m.me,zh:m.zh}})}}).then(function(j){
@@ -1622,7 +1701,7 @@ Array.prototype.forEach.call(document.querySelectorAll("nav button"),function(b)
   var v=b.dataset.v;
   document.querySelectorAll("nav button").forEach(function(x){x.classList.toggle("on",x===b)});
   ["today","meal","read","zh","health","set"].forEach(function(x){$("v-"+x).classList.toggle("hide",x!==v)});
-  $("title").textContent=TITLES[v]; window.scrollTo(0,0); if(v==="read") loadShelf(); if(v==="zh") loadZh();
+  $("title").textContent=TITLES[v]; window.scrollTo(0,0); if(v==="read") loadShelf(); if(v==="zh") loadZh(); else if(typeof tLeave==="function"&&TMODE!=="idle"){ tLeave(); if(TE&&TI>=0){ TMODE="pause" } }
 }});
 $("lockMe").onclick=function(){ if(!confirm("이 기기를 잠글까요? 다음에 열 때 PIN을 다시 넣어야 해요.")) return;
   api("/api/auth",{body:{action:"logout"}}).then(function(){showLock()})};
