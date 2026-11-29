@@ -1710,6 +1710,8 @@ function cSeed(){ if(cSeed.done) return; cSeed.done=1;
     chain.catch(function(){}).then(function(){ if(ok>have&&D.cellar[it.id]) setItem("cellar",it.id,Object.assign({},D.cellar[it.id],{img:1,imgN:Math.max(ok,(D.cellar[it.id].imgN||0)),imgRev:irev})); renderCellar(); if(BOPEN===it.id&&!nDraft) renderBottle() });
   }); renderCellar() }).catch(function(){});
 }
+/* 회화 이미지가 아직 없으면 기본 실루엣/배너 숨김 */
+document.addEventListener("error",function(e){ var t=e.target; if(!t||t.tagName!=="IMG"||t.src.indexOf("/img/talk/")<0||/none\.svg$/.test(t.src)) return; if(t.classList.contains("tbanner")) t.style.display="none"; else t.src="/img/talk/none.svg" },true);
 var TITLES={today:"음주일지",meal:"식사",read:"독서",zh:"중국어",health:"건강",set:"설정"};
 Array.prototype.forEach.call(document.querySelectorAll("nav button"),function(b){b.onclick=function(){
   var v=b.dataset.v;

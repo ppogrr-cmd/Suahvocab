@@ -10,8 +10,10 @@ const VOICES = {
   xiaoxiao: "zh-CN-XiaoxiaoNeural", // 30대 여성, 또렷하고 세련된 톤 — 林晓雯
   yunze: "zh-CN-YunzeNeural",       // 50~60대 남성, 굵고 여유 있는 톤 — 王总
   xiaoyi: "zh-CN-XiaoyiNeural",     // 20대 여성, 밝고 생기 있는 톤 — 小周
+  yunye: "zh-CN-YunyeNeural",       // 40대 후반 남성, 노련하고 점잖은 톤 — 陈总
+  yunfeng: "zh-CN-YunfengNeural",   // 50대 남성, 서민적이고 수다스러운 톤 — 张师傅
   yunxi: "zh-CN-YunxiNeural",
-  xiaochen: "zh-CN-XiaochenNeural",
+  xiaochen: "zh-CN-XiaochenNeural", // 20대 여성, 라이브 방송 같은 캐주얼한 톤 — 可可
 };
 const xml = (s) => s.replace(/[<>&"']/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&apos;" }[c]));
 
