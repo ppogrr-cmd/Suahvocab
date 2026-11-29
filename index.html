@@ -1320,7 +1320,7 @@ function zAnswer(g){ /* 0 모름 · 1 애매 · 2 알아 */
   else { r.lv=Math.min(ZIV.length-1,(r.lv||0)+1); r.due=shift(t,ZIV[r.lv]) }
   setItem("zh",id,r); pl.i++; if(g===2) pl.ok=(pl.ok||0)+1; zSave(pl); zFlip=false; renderZh();
 }
-function zSay(txt){ try{ var u=new SpeechSynthesisUtterance(txt); u.lang="zh-CN"; u.rate=.85; speechSynthesis.cancel(); speechSynthesis.speak(u) }catch(e){ toast("이 기기는 읽어주기를 못 해요") } }
+function zSay(txt){ tSpeak(txt,{voice:"xiaoxiao",g:"f"}) }
 function renderZh(){
   if(!ZH) return; var its=zItems(), box=$("zStudy"); its.forEach(function(x,i){x._i=i});
   $("zDeck").textContent=ZH.title||"";
@@ -1372,8 +1372,19 @@ function renderTalk(){
 function openEp(id){ TE=TK.eps.filter(function(e){return e.id===id})[0]; TR=TE.cast[0]; TI=-1; THEARD={}; TMISS={}; TSHOWK={}; tAd=null; renderEp(); window.scrollTo(0,0) }
 function tVoice(g){ var vs=(window.speechSynthesis&&speechSynthesis.getVoices()||[]).filter(function(v){return /zh[-_]CN|cmn/i.test(v.lang)});
   var pick=vs.filter(function(v){return g==="m"?/(li-?mu|yu-?shu|male|男)/i.test(v.name):/(ting|mei|female|女|yun)/i.test(v.name)})[0]; return pick||vs[0]||null }
-function tSpeak(txt,g,done){ try{ var u=new SpeechSynthesisUtterance(txt.replace(/[（(][^)）]*[)）]/g,"")); u.lang="zh-CN"; var v=tVoice(g); if(v) u.voice=v;
+var TA=null, TTS_OK=true;
+function tStop(){ try{ speechSynthesis.cancel() }catch(e){} if(TA){ try{ TA.onended=TA.onerror=null; TA.pause() }catch(e){} } }
+function tUnlock(){ if(!TA) TA=new Audio(); try{ TA.src="data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAAAAA//OEwAAAAAAAAAAAAEluZm8AAAAPAAAABwAAA2AAVVVVVVVVVVVVVVVVVVVxcXFxcXFxcXFxcXFxcY6Ojo6Ojo6Ojo6Ojo6Oqqqqqqqqqqqqqqqqqqqqx8fHx8fHx8fHx8fHx8fj4+Pj4+Pj4+Pj4+Pj4///////////////////AAAAAExhdmM2MC4zMQAAAAAAAAAAAAAAACQEIAAAAAAAAANgmVBi7QAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//NExAAAAANIAAAAAExBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMu//NExFMAAANIAAAAADEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMu//NExKYAAANIAAAAADEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMu//NExKwAAANIAAAAADEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMu//NExKwAAANIAAAAADEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NExKwAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NExKwAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV"; TA.play().catch(function(){}) }catch(e){} }
+function tSpeakSys(txt,g,done){ try{ var u=new SpeechSynthesisUtterance(txt.replace(/[（(][^)）]*[)）]/g,"")); u.lang="zh-CN"; var v=tVoice(g); if(v) u.voice=v;
   u.pitch=g==="m"?0.75:1.15; u.rate=.92; u.onend=function(){done&&done()}; u.onerror=function(){done&&done()}; speechSynthesis.cancel(); speechSynthesis.speak(u) }catch(e){ done&&done() } }
+function tSpeak(txt,ch,done){ ch=ch||{}; tStop();
+  if(!TTS_OK||!ch.voice) return tSpeakSys(txt,ch.g,done);
+  if(!TA) TA=new Audio();
+  var fin=false; function end(){ if(fin) return; fin=true; done&&done() }
+  TA.onended=end; TA.onerror=function(){ if(fin) return; fetch("/api/tts?ping=1").then(function(r){return r.json()}).then(function(j){ if(!j.key){ TTS_OK=false; toast("Azure 키가 아직 없어서 기기 음성으로 읽어요") } }).catch(function(){}); fin=true; tSpeakSys(txt,ch.g,done) };
+  TA.src="/api/tts?v="+encodeURIComponent(ch.voice)+"&r="+(ch.rate||1)+"&t="+encodeURIComponent(txt);
+  var pr=TA.play(); if(pr&&pr.catch) pr.catch(function(){ if(!fin){ fin=true; tSpeakSys(txt,ch.g,done) } });
+}
 function tNorm(t){ return String(t||"").replace(/[^\u4e00-\u9fffA-Za-z0-9]/g,"").toLowerCase() }
 function tScore(a,b){ a=tNorm(a); b=tNorm(b); if(!a.length) return 0; var m=[],i,j; for(i=0;i<=a.length;i++){m[i]=[0]} for(j=0;j<=b.length;j++) m[0][j]=0;
   for(i=1;i<=a.length;i++) for(j=1;j<=b.length;j++) m[i][j]=a[i-1]===b[j-1]?m[i-1][j-1]+1:Math.max(m[i-1][j],m[i][j-1]);
@@ -1383,7 +1394,7 @@ function tMark(target,heard){ /* 대본 글자 중 못 들은 글자 표시 */ v
 function tIsMe(l){ return l.who===TR }
 function tMiss(i){ var l=TE.lines[i], id="t:"+TE.id+":"+i, r=D.zh[id]||{};
   TMISS[i]=1; setItem("zh",id,Object.assign({},r,{zh:l.zh,py:l.py,ko:l.ko,src:TK.series.title+" "+TE.no+"화",seen:r.seen||today(),lv:0,due:shift(today(),1),n:r.n||0,del:false})) }
-function tNext(){ TI++; while(TI<TE.lines.length && !tIsMe(TE.lines[TI])){ var l=TE.lines[TI], k=TI; renderEp(); return tSpeak(l.zh,TK.chars[l.who].g,function(){ if(TI===k) setTimeout(function(){ if(TI===k) tNext() },350) }) }
+function tNext(){ TI++; while(TI<TE.lines.length && !tIsMe(TE.lines[TI])){ var l=TE.lines[TI], k=TI; renderEp(); return tSpeak(l.zh,TK.chars[l.who],function(){ if(TI===k) setTimeout(function(){ if(TI===k) tNext() },350) }) }
   renderEp(); if(TI>=TE.lines.length) tFinish() }
 function tFinish(){ var me=TE.lines.filter(tIsMe).length, miss=Object.keys(TMISS).length, p=tProg(TE.id);
   setItem("zh","e:"+TE.id,{at:Date.now(),best:Math.max(p.best||0,miss?0:TLV)||p.best||0,last:TLV,ok:me-miss,tot:me}); renderEp() }
@@ -1391,7 +1402,7 @@ function tListen(i){
   var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!SR){ toast("이 기기는 음성 인식을 못 해요. 읽고 ‘다음’을 눌러 주세요"); return }
   if(tRec&&recog){ try{recog.stop()}catch(e){} return }
-  speechSynthesis.cancel(); recog=new SR(); recog.lang="zh-CN"; recog.interimResults=true; recog.continuous=false; recog.maxAlternatives=3;
+  tStop(); recog=new SR(); recog.lang="zh-CN"; recog.interimResults=true; recog.continuous=false; recog.maxAlternatives=3;
   var best="";
   recog.onresult=function(e){ var t=""; for(var k=0;k<e.results.length;k++){ var alts=e.results[k], pick=alts[0].transcript;
       for(var a=1;a<alts.length;a++) if(tScore(TE.lines[i].zh,alts[a].transcript)>tScore(TE.lines[i].zh,pick)) pick=alts[a].transcript; t+=pick }
@@ -1414,11 +1425,11 @@ function renderEp(){
       return '<div class="zrow" style="display:flex;gap:10px"><button class="tchk" data-c="'+i+'" style="font-size:20px;color:'+(on?'#f0b35a':'var(--mut)')+'">'+(on?'★':'☆')+'</button><div style="flex:1"><span class="lv">'+esc(c[l.who].name)+'</span><div class="z">'+esc(l.zh)+'</div><div class="p">'+esc(l.py)+'</div><div class="k">'+esc(l.ko)+'</div></div></div>' }).join("")+'</div>';
     h+='<div class="card"><h2>표현 노트</h2>'+e.notes.map(function(n){return '<div class="tnote"><b>'+esc(n[0])+'</b><span>'+esc(n[1])+'</span>'+esc(n[2])+'</div>'}).join("")+'</div>';
     box.innerHTML=h;
-    $("tBack").onclick=function(){ speechSynthesis.cancel(); renderTalk() };
+    $("tBack").onclick=function(){ tStop(); renderTalk() };
     Array.prototype.forEach.call(box.querySelectorAll("#tRole button"),function(b){b.onclick=function(){TR=b.dataset.r; renderEp()}});
     Array.prototype.forEach.call(box.querySelectorAll("#tLv button"),function(b){b.onclick=function(){TLV=+b.dataset.l; renderEp()}});
     Array.prototype.forEach.call(box.querySelectorAll(".tchk"),function(b){b.onclick=function(){ tToggle(e.id,+b.dataset.c); renderEp() }});
-    $("tGo").onclick=function(){ /* iOS: 첫 음성은 사용자 터치 안에서 */ try{speechSynthesis.speak(new SpeechSynthesisUtterance(""))}catch(x){} tNext() };
+    $("tGo").onclick=function(){ /* iOS: 첫 음성은 사용자 터치 안에서 */ try{speechSynthesis.speak(new SpeechSynthesisUtterance(""))}catch(x){} tUnlock(); tNext() };
     return }
   h+='</div><div class="tlog" id="tLog">';
   for(var i=0;i<=Math.min(TI,e.lines.length-1);i++){ var l=e.lines[i], me=tIsMe(l), cur=i===TI&&me, hd=THEARD[i];
@@ -1442,13 +1453,13 @@ function renderEp(){
       (aiOn?'<button class="btn ghost full" id="tAdlib">'+(tAd?"애드리브 이어가기":"애드리브: 같은 상황에서 자유 대화")+'</button>':'<div class="empty" style="font-size:12px;margin-top:8px">AI가 연결되면 같은 상황에서 자유 대화(애드리브)도 할 수 있어요.</div>')+
       (tAd?'<input class="tin" id="tAdIn" placeholder="중국어로 말하거나 적어 보세요"><div class="tctl" style="margin-top:8px"><button class="btn mic" id="tAdMic">🎤 말하기</button><button class="btn" id="tAdSend">보내기</button></div>':'')+'</div>' }
   box.innerHTML=h;
-  $("tBack").onclick=function(){ speechSynthesis.cancel(); try{recog&&recog.abort()}catch(x){} TI=-1; renderEp() };
+  $("tBack").onclick=function(){ tStop(); try{recog&&recog.abort()}catch(x){} TI=-1; renderEp() };
   Array.prototype.forEach.call(box.querySelectorAll("[data-k]"),function(b){b.onclick=function(){ var k=b.dataset.k; TSHOWK[k]=1; if(/^\d+$/.test(k)) tMiss(+k); renderEp() }});
   Array.prototype.forEach.call(box.querySelectorAll(".tchk"),function(b){b.onclick=function(ev){ ev.stopPropagation(); tToggle(e.id,+b.dataset.c); renderEp() }});
   if($("tMic")) $("tMic").onclick=function(){ tListen(TI) };
-  if($("tHear")) $("tHear").onclick=function(){ tSpeak(e.lines[TI].zh,c[TR].g) };
+  if($("tHear")) $("tHear").onclick=function(){ tSpeak(e.lines[TI].zh,c[TR]) };
   if($("tPass")) $("tPass").onclick=function(){ var hd=THEARD[TI]; if(!(hd&&hd.s>=0.8)) tMiss(TI); tNext() };
-  if($("tSkip")) $("tSkip").onclick=function(){ speechSynthesis.cancel(); tNext() };
+  if($("tSkip")) $("tSkip").onclick=function(){ tStop(); tNext() };
   if($("tAgain")) $("tAgain").onclick=function(){ openEp(e.id) };
   if($("tUp")) $("tUp").onclick=function(){ TLV++; openEp(e.id) };
   if($("tAdlib")) $("tAdlib").onclick=function(){ if(!tAd){ tAd={with:e.cast.filter(function(k){return k!==TR})[0],log:[]}; } renderEp(); setTimeout(function(){ $("tAdIn")&&$("tAdIn").focus() },50) };
@@ -1460,7 +1471,7 @@ function renderEp(){
 function tAdSay(txt){ txt=String(txt||"").trim(); if(!txt) return; tAd.log.push({me:true,zh:txt}); renderEp(); toast("상대가 생각 중…");
   api("/api/talk",{body:{scene:TE.title+" — "+TE.scene,me:TK.chars[TR],you:TK.chars[tAd.with],script:TE.lines.slice(-4).map(function(l){return TK.chars[l.who].name+"："+l.zh}),log:tAd.log.slice(-12).map(function(m){return {me:!!m.me,zh:m.zh}})}}).then(function(j){
     if(j._s!==200||!j.zh){ toast("애드리브 응답을 못 받았어요"); return }
-    tAd.log.push({zh:j.zh,py:j.py,ko:j.ko}); if(j.tip) tAd.log[tAd.log.length-2].ko="💡 "+j.tip; renderEp(); tSpeak(j.zh,TK.chars[tAd.with].g) }).catch(function(){ toast("연결을 확인해 주세요") });
+    tAd.log.push({zh:j.zh,py:j.py,ko:j.ko}); if(j.tip) tAd.log[tAd.log.length-2].ko="💡 "+j.tip; renderEp(); tSpeak(j.zh,TK.chars[tAd.with]) }).catch(function(){ toast("연결을 확인해 주세요") });
 }
 /* ---------- 음주일지: 마신 술 도감 ---------- */
 var KIND_IC={"와인":"🍷","위스키":"🥃","브랜디":"🥃","사케":"🍶","맥주":"🍺","전통주":"🍶","소주":"🍶","고량주":"🏺","럼":"🥃","진":"🍸","보드카":"🍸","데킬라":"🌵","리큐르":"🍹"};
