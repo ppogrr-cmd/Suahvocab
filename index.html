@@ -116,6 +116,20 @@ input{font:inherit}
 .tep .tt span{display:block;font-size:12px;color:var(--mut);margin-top:2px}
 .tep .st{font-size:12px;color:var(--acc2)}
 .tlog{display:flex;flex-direction:column;gap:10px;margin:12px 0}
+.dent{padding:12px 2px;border-top:1px solid var(--line)}
+.dent:first-child{border-top:0}
+.dent .hd{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;cursor:pointer}
+.dent .w{font-size:20px;font-weight:700;font-family:"PingFang SC","Noto Sans SC",sans-serif}
+.dent .py{color:var(--acc);font-size:13px}
+.dent .ko{flex-basis:100%;font-size:14px;color:var(--mut)}
+.dent .ep{margin-left:auto;font-size:11px;color:var(--mut);background:var(--card2);padding:2px 7px;border-radius:6px}
+.dent .bd{margin-top:10px;display:grid;gap:10px}
+.dent .bd h4{margin:0 0 3px;font-size:12px;color:var(--acc2);font-weight:700;letter-spacing:.03em}
+.dent .bd p{margin:0;font-size:14.5px;line-height:1.75}
+.dent .ex{background:var(--bg);border-radius:10px;padding:10px 12px}
+.dent .ex .z{font-size:16px;font-family:"PingFang SC","Noto Sans SC",sans-serif}.dent .ex .k{font-size:13px;color:var(--mut);margin-top:3px}
+.dent .rel{display:flex;flex-wrap:wrap;gap:6px}.dent .rel span{font-size:13px;background:var(--card2);padding:4px 9px;border-radius:8px}
+.dent .acts{display:flex;gap:8px}.dent .acts button{font-size:13px;padding:7px 12px;border-radius:9px;background:var(--card2)}
 .tstage{border-radius:16px;padding:12px 10px;background-size:cover;background-position:center;margin-top:12px}
 .trow{display:flex;align-items:flex-end;gap:8px}
 .trow.me{flex-direction:row-reverse}
@@ -1361,23 +1375,26 @@ function renderZh(){
   Array.prototype.forEach.call(box.querySelectorAll(".zbtns .btn"),function(b){b.onclick=function(){zAnswer(+b.dataset.g)}});
 }
 /* ---------- 회화: 드라마 대본 역할 연습 ---------- */
+var TDICT=false, TDQ="", TDEP="all", TDOPEN={};
 var TK=null, TE=null, TR=null, TLV=1, TI=0, THEARD={}, TMISS={}, TSHOWK={}, recog=null, tRec=false, tAd=null;
 function loadTalk(){
-  if(TK) return TE?renderEp():renderTalk();
+  if(TK) return TE?renderEp():(TDICT?renderDict():renderTalk());
   $("zTalk").innerHTML='<div class="card empty">대본을 여는 중…</div>';
   openEnc("/books/talk.enc").then(function(j){TK=j; renderTalk()}).catch(function(){ $("zTalk").innerHTML='<div class="card empty">대본을 열지 못했어요.</div>' });
 }
 function tProg(id){ return D.zh["e:"+id]||{} }
 function renderTalk(){
-  TE=null; var s=TK.series;
+  TE=null; TDICT=false; var s=TK.series;
   var nChk=zItems().length, nDue=zDueCount();
   var h='<div class="card" style="display:flex;align-items:center;gap:12px"><div style="flex:1"><h2 style="margin:0">오늘 복습 '+nDue+'개</h2><div class="empty" style="font-size:12px;margin-top:4px">체크한 대사 '+nChk+'개 · ☆를 누르면 복습에 들어가요</div></div><button class="btn" id="tRev"'+(nChk?'':' disabled style="opacity:.4"')+'>복습하기</button></div>';
+  if((TK.dict||[]).length) h+='<button class="card" id="tDict" style="display:flex;align-items:center;gap:12px;width:100%;text-align:left"><span style="font-size:28px">📖</span><span style="flex:1"><b style="font-size:16px">표현 사전</b><span style="display:block;font-size:12px;color:var(--mut);margin-top:2px">대본에 나온 표현 '+TK.dict.length+'개 · 뜻과 유래, 쓰임까지</span></span><span style="color:var(--mut)">›</span></button>';
   h+='<div class="card"><div class="tser"><b>'+esc(s.title)+'</b>'+esc(s.py)+' · '+esc(s.ko)+'<div style="margin-top:8px">'+esc(s.intro)+'</div></div>';
   TK.eps.forEach(function(e){ var p=tProg(e.id);
     h+='<button class="tep" data-e="'+e.id+'"><span class="tcast">'+e.cast.map(function(k){return '<img src="/img/talk/'+k+'-1.webp" alt="">'}).join("")+'</span><span class="tt"><b>'+esc(e.title)+'</b> <small style="color:var(--mut)">'+esc(e.tpy)+'</small><span>'+esc(e.tko)+' · '+e.cast.map(function(c){return esc(TK.chars[c].name)}).join(" × ")+'</span></span><span class="st">'+(p.best?"단계 "+p.best+" 완료":p.at?"진행 중":"")+'</span></button>' });
   h+='</div><div class="empty" style="font-size:12px;padding:0 4px">역할 하나를 골라 내 대사는 소리 내 읽고, 상대 대사는 앱이 읽어줘요. 대사 옆 ☆를 누르거나 막혀서 넘긴 대사는 복습 카드로 들어가요.</div>';
   $("zTalk").innerHTML=h;
   $("tRev").onclick=function(){ if(zItems().length) setZMode("rev") };
+  if($("tDict")) $("tDict").onclick=function(){ TDICT=true; renderDict(); window.scrollTo(0,0) };
   Array.prototype.forEach.call($("zTalk").querySelectorAll(".tep"),function(b){b.onclick=function(){ openEp(b.dataset.e) }});
 }
 function openEp(id){ if(typeof tLeave==='function') tLeave(); TE=TK.eps.filter(function(e){return e.id===id})[0]; TR=TR&&TE.cast.indexOf(TR)>=0?TR:TE.cast[0]; TI=-1; TREC={}; TPLAY=-1; THEARD={}; TMISS={}; TSHOWK={}; tAd=null; renderEp(); window.scrollTo(0,0) }
@@ -1709,6 +1726,35 @@ function cSeed(){ if(cSeed.done) return; cSeed.done=1;
     imgs.forEach(function(d,i){ if(i<have) return; chain=chain.then(function(){ return api("/api/bottle",{body:{id:bPid(it.id,i),img:d,noAi:true}}).then(function(r){ if(r._s===200){ ok=i+1; delete bLocal[bPid(it.id,i)] } else throw 0 }) }) });
     chain.catch(function(){}).then(function(){ if(ok>have&&D.cellar[it.id]) setItem("cellar",it.id,Object.assign({},D.cellar[it.id],{img:1,imgN:Math.max(ok,(D.cellar[it.id].imgN||0)),imgRev:irev})); renderCellar(); if(BOPEN===it.id&&!nDraft) renderBottle() });
   }); renderCellar() }).catch(function(){});
+}
+/* 표현 사전 */
+function dNorm(t){ return String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase() }
+function renderDict(){
+  var box=$("zTalk"), D2=TK.dict||[], q=dNorm(TDQ.trim()), epName={}; TK.eps.forEach(function(e){ epName[e.id]=e });
+  var list=D2.filter(function(d){ return (TDEP==="all"||d.ep===TDEP)&&(!q||dNorm([d.w,d.py,d.ko,d.lit,d.why,d.use,(d.rel||[]).join(" ")].join(" ")).indexOf(q)>=0) });
+  var h='<button class="btn ghost" id="dBack" style="padding:9px 14px;font-size:14px">← 회화</button>';
+  h+='<div class="card" style="margin-top:10px"><h2 style="margin:0 0 4px">📖 표현 사전</h2><div class="empty" style="font-size:12px;margin-bottom:10px">외우기보다 이해하기. 표현을 누르면 글자 풀이, 유래와 뉘앙스, 대본 속 문장이 펼쳐져요.</div>'+
+    '<input class="csearch" id="dQ" type="search" placeholder="표현·병음·뜻으로 찾기" value="'+esc(TDQ)+'">'+
+    '<div class="cchips"><button data-ep="all" class="'+(TDEP==="all"?"on":"")+'">전체 '+D2.length+'</button>'+TK.eps.filter(function(e){return D2.some(function(d){return d.ep===e.id})}).map(function(e){ return '<button data-ep="'+e.id+'" class="'+(TDEP===e.id?"on":"")+'">'+e.no+'화 '+esc(e.title)+'</button>' }).join("")+'</div>';
+  h+=list.length?list.map(function(d,i){ var key=d.ep+"|"+d.w, open=!!TDOPEN[key], e=epName[d.ep], ex=e&&e.lines.filter(function(l){return l.zh.indexOf(d.m)>=0})[0];
+    var r='<div class="dent"><div class="hd" data-o="'+esc(key)+'"><span class="w">'+esc(d.w)+'</span><span class="py">'+esc(d.py)+'</span>'+(e?'<span class="ep">'+e.no+'화</span>':'')+'<span class="ko">'+esc(d.ko)+'</span></div>';
+    if(open){ r+='<div class="bd">'+
+      (d.lit?'<div><h4>글자 풀이</h4><p>'+esc(d.lit)+'</p></div>':'')+
+      (d.why?'<div><h4>유래 · 뉘앙스</h4><p>'+esc(d.why)+'</p></div>':'')+
+      (d.use?'<div><h4>이렇게 써요</h4><p>'+esc(d.use)+'</p></div>':'')+
+      (ex?'<div><h4>대본 속 문장 · '+esc(TK.chars[ex.who].name)+'</h4><div class="ex"><div class="z">'+esc(ex.zh)+'</div><div class="k">'+esc(ex.py)+'</div><div class="k">'+esc(ex.ko)+'</div></div></div>':'')+
+      ((d.rel||[]).length?'<div><h4>함께 알면 좋은 표현</h4><div class="rel">'+d.rel.map(function(x){return '<span>'+esc(x)+'</span>'}).join("")+'</div></div>':'')+
+      '<div class="acts"><button data-say="'+i+'">🔊 표현</button>'+(ex?'<button data-sayl="'+i+'">🔊 문장</button><button data-go="'+d.ep+'">장면 연습 ›</button>':'')+'</div></div>' }
+    return r+'</div>' }).join(""):'<div class="empty">찾는 표현이 없어요.</div>';
+  h+='</div>';
+  box.innerHTML=h;
+  $("dBack").onclick=function(){ tStop(); renderTalk(); window.scrollTo(0,0) };
+  $("dQ").oninput=function(){ TDQ=this.value; var pos=this.selectionStart; renderDict(); var x=$("dQ"); x.focus(); try{x.setSelectionRange(pos,pos)}catch(err){} };
+  Array.prototype.forEach.call(box.querySelectorAll("[data-ep]"),function(b){b.onclick=function(){ TDEP=b.dataset.ep; renderDict() }});
+  Array.prototype.forEach.call(box.querySelectorAll("[data-o]"),function(b){b.onclick=function(){ var k=b.dataset.o; TDOPEN[k]=!TDOPEN[k]; renderDict() }});
+  Array.prototype.forEach.call(box.querySelectorAll("[data-say]"),function(b){b.onclick=function(){ var d=list[+b.dataset.say]; tUnlock(); tSpeak(d.w.split(" / ")[0].replace(/…/g,""),{voice:"xiaoxiao",g:"f"}) }});
+  Array.prototype.forEach.call(box.querySelectorAll("[data-sayl]"),function(b){b.onclick=function(){ var d=list[+b.dataset.sayl], e=epName[d.ep], ex=e.lines.filter(function(l){return l.zh.indexOf(d.m)>=0})[0]; tUnlock(); tSpeak(ex.zh,TK.chars[ex.who]) }});
+  Array.prototype.forEach.call(box.querySelectorAll("[data-go]"),function(b){b.onclick=function(){ TDICT=false; openEp(b.dataset.go) }});
 }
 /* 회화 이미지가 아직 없으면 기본 실루엣/배너 숨김 */
 document.addEventListener("error",function(e){ var t=e.target; if(!t||t.tagName!=="IMG"||t.src.indexOf("/img/talk/")<0||/none\.svg$/.test(t.src)) return; if(t.classList.contains("tbanner")) t.style.display="none"; else t.src="/img/talk/none.svg" },true);
