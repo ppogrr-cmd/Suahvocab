@@ -1307,6 +1307,7 @@ function setZMode(m){ zMode=m; $("zTalk").classList.toggle("hide",m==="rev"); $(
 function loadZh(){ ZH=ZH||{items:[],title:""}; if(!$("zRevBack").onclick) $("zRevBack").onclick=function(){ setZMode("talk") }; setZMode(zMode) }
 function zDueCount(){ var t=today(); return zItems().filter(function(x){var r=D.zh[x.id]; return r&&r.due<=t}).length }
 /* 대사 체크 = 복습 카드에 넣기 / 빼기 */
+function tSyncStars(){ Object.keys(D.zh||{}).forEach(function(k){ if(k.indexOf("t:")!==0) return; var p=k.split(":"), e=TK.eps.filter(function(x){return x.id===p[1]})[0], l=e&&e.lines[+p[2]], r=D.zh[k]; if(l&&r&&r.zh&&!r.del&&r.zh!==l.zh) setItem("zh",k,Object.assign({},r,{zh:l.zh,py:l.py,ko:l.ko})) }) }
 function tChecked(ep,i){ var r=D.zh["t:"+ep+":"+i]; return !!(r&&r.zh&&!r.del) }
 function tToggle(ep,i){ var e=TK.eps.filter(function(x){return x.id===ep})[0], l=e.lines[i], id="t:"+ep+":"+i, r=D.zh[id]||{};
   if(tChecked(ep,i)){ setItem("zh",id,Object.assign({},r,{del:true})); toast("복습에서 뺐어요") }
@@ -1380,7 +1381,7 @@ var TK=null, TE=null, TR=null, TLV=1, TI=0, THEARD={}, TMISS={}, TSHOWK={}, reco
 function loadTalk(){
   if(TK) return TE?renderEp():(TDICT?renderDict():renderTalk());
   $("zTalk").innerHTML='<div class="card empty">대본을 여는 중…</div>';
-  openEnc("/books/talk.enc").then(function(j){TK=j; renderTalk()}).catch(function(){ $("zTalk").innerHTML='<div class="card empty">대본을 열지 못했어요.</div>' });
+  openEnc("/books/talk.enc").then(function(j){TK=j; tSyncStars(); renderTalk()}).catch(function(){ $("zTalk").innerHTML='<div class="card empty">대본을 열지 못했어요.</div>' });
 }
 function tProg(id){ return D.zh["e:"+id]||{} }
 function renderTalk(){
