@@ -1651,7 +1651,7 @@ function renderCellar(){
   var q=cQ.trim().toLowerCase();
   var list=all.filter(function(b){ var a=b.ai||{}; return (cKind==="all"||(a.kind||"기타")===cKind) && (!q||[bName(b),a.nameOrig,a.producer,a.country,a.region,a.style,a.base].join(" ").toLowerCase().indexOf(q)>=0) })
     .sort(function(x,y){ return bLast(y).localeCompare(bLast(x)) || (y.at||0)-(x.at||0) });
-  var h='<div class="chead"><div><h1>음주일지</h1><small>마신 술 '+all.length+'종 · 감상 '+nTimes+'번 · '+Object.keys(cs).length+'개국</small></div></div>';
+  var h='<div class="chead"><div><small>마신 술 '+all.length+'종 · 감상 '+nTimes+'번 · '+Object.keys(cs).length+'개국</small></div></div>';
   if(all.length){
     h+='<div class="cchips"><button data-k="all" class="'+(cKind==="all"?"on":"")+'">전체 '+all.length+'</button>'+Object.keys(kinds).sort(function(a,b){return kinds[b]-kinds[a]}).map(function(k){return '<button data-k="'+esc(k)+'" class="'+(cKind===k?"on":"")+'">'+bIc(k)+' '+esc(k)+' '+kinds[k]+'</button>'}).join("")+'</div>';
     h+='<input class="csearch" id="cQ" type="search" placeholder="이름·생산자·국가·품종으로 찾기" value="'+esc(cQ)+'">';
@@ -1807,7 +1807,7 @@ function wCombos(n){
 function wName(c){ return c.name||[c.color,c.sub].filter(Boolean).join(" ")||c.cat }
 function renderCloset(){
   var box=$("closetMain"); if(!box) return; var all=clothes(), t=today(), worn=(D.outfit||{})[t];
-  var h='<div class="chead"><div><h1>옷장</h1><small>'+all.length+'벌 · 비즈니스 캐주얼</small></div></div>';
+  var h='<div class="chead"><div><small>'+all.length+'벌 · 비즈니스 캐주얼</small></div></div>';
   var w=WWX; h+='<div class="card wxc"><div class="wx1"><span class="ic">'+wxIc(w&&w.code)+'</span><div><b>'+(w?Math.round(w.min)+'° / '+Math.round(w.max)+'°':'날씨 불러오는 중…')+'</b><small>'+(w?'출근길 '+(w.am!=null?Math.round(w.am)+'°':'-')+' · 퇴근길 '+(w.pm!=null?Math.round(w.pm)+'°':'-')+' · 비 '+(w.rain||0)+'%':'서울')+'</small></div>'+
     '<div class="wmode">'+["출근","주말"].map(function(m){return '<button data-m="'+m+'" class="'+(wMode()===m?"on":"")+'">'+m+'</button>'}).join("")+'</div></div></div>';
   if(!all.length){ h+='<div class="card empty">아직 옷이 없어요. Claude 대화에 옷 사진을 보내면 정리해서 넣어줄게요. 한 장에 한 벌씩, 자연광에서 찍으면 색이 정확해요.</div>'; box.innerHTML=h; wBind(box); return }
