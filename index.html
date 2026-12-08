@@ -40,6 +40,19 @@ input{font:inherit}
 .ccard .n{font-size:14px;font-weight:700;line-height:1.35;margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .ccard .st{font-size:12px;color:#f0b35a;margin-top:4px}
 .ccard .badge{position:absolute;top:6px;left:6px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:2px 7px;border-radius:6px}
+#wdView{position:fixed;inset:0;z-index:45;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:env(safe-area-inset-top) 0 calc(30px + env(safe-area-inset-bottom))}
+.wxc{padding:12px 14px}.wx1{display:flex;align-items:center;gap:12px}.wx1 .ic{font-size:34px}.wx1 b{font-size:18px;display:block}.wx1 small{color:var(--mut);font-size:12px}
+.wmode{margin-left:auto;display:flex;gap:4px}.wmode button{padding:6px 10px;border-radius:999px;background:var(--card2);color:var(--mut);font-size:12px}.wmode button.on{background:var(--acc);color:#0b2a20;font-weight:700}
+.wsec{display:flex;justify-content:space-between;align-items:center;margin:18px 2px 6px}.wsec h3{margin:0;font-size:15px}.wsec button{font-size:13px;color:var(--acc);padding:4px 6px}
+.wout{background:var(--card);border-radius:14px;padding:12px;margin-top:10px}.wout.on{border:1.5px solid var(--acc)}
+.wout .wh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:14px}.wout .wh button{font-size:12px;color:var(--mut)}
+.pal{display:flex;gap:3px}.pal i{width:14px;height:14px;border-radius:50%;border:1px solid rgba(255,255,255,.25)}
+.wrow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.wit{min-width:0;text-align:center;font-size:11px;color:var(--tx);line-height:1.3}.wit span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:4px}
+.wit .ph,.ccard .ph{position:relative}.wit .ph{width:100%;aspect-ratio:3/4;border-radius:10px;background:#0b1424;display:flex;align-items:center;justify-content:center;overflow:hidden}.wit .ph img{width:100%;height:100%;object-fit:cover}
+.ph .sw{position:absolute;right:5px;bottom:5px;width:12px;height:12px;border-radius:50%;border:1.5px solid rgba(255,255,255,.7)}
+.wwear{margin-top:10px}.wshop{margin-top:8px}.wshop .pr{float:right;font-size:12px;color:var(--mut)}.wshop p{margin:6px 0 0;font-size:14px;line-height:1.6}.wshop small{display:block;margin-top:6px;color:var(--mut);font-size:12px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:1px solid rgba(255,255,255,.4)}
 #bdView{position:fixed;inset:0;z-index:45;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:env(safe-area-inset-top) 0 calc(30px + env(safe-area-inset-bottom))}
 .bdtop{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:rgba(15,27,45,.95);backdrop-filter:blur(8px)}
 .bdtop button{padding:8px 12px;border-radius:10px;background:var(--card2);font-size:14px}
@@ -420,6 +433,8 @@ nav button.on{color:var(--tx)}
 <input type="file" id="bFile" accept="image/*" class="hide">
 
 <!-- 건강 -->
+<section id="v-closet" class="hide"><main id="closetMain"></main></section>
+<div id="wdView" class="hide"></div>
 <section id="v-health" class="hide"><main>
   <div class="card hide"><h2>최근 5주 <span id="streak"></span></h2>
     <div class="wk"><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span><span>일</span></div>
@@ -508,6 +523,7 @@ nav button.on{color:var(--tx)}
 
 <nav>
   <button data-v="today" class="on"><span class="ic">🍷</span>음주일지</button>
+  <button data-v="closet"><span class="ic">👔</span>옷장</button>
   <button data-v="read"><span class="ic">❏</span>독서</button>
   <button data-v="zh"><span class="ic">中</span>중국어</button>
   <button data-v="health"><span class="ic">♥︎</span>건강</button>
@@ -546,8 +562,8 @@ nav button.on{color:var(--tx)}
 "use strict";
 var $=function(id){return document.getElementById(id)};
 var LS="cr-data";
-var MAPS=["habits","checkups","tasks","meals","dlog","reading","marks","zh","zhd","typo","cellar"];
-function blankData(){return {habits:{},checkups:{},tasks:{},meals:{},dlog:{},reading:{},marks:{},zh:{},zhd:{},typo:{},cellar:{},log:{}}}
+var MAPS=["habits","checkups","tasks","meals","dlog","reading","marks","zh","zhd","typo","cellar","closet","outfit"];
+function blankData(){return {habits:{},checkups:{},tasks:{},meals:{},dlog:{},reading:{},marks:{},zh:{},zhd:{},typo:{},cellar:{},closet:{},outfit:{},log:{}}}
 function fill(o){var b=blankData(); for(var k in b) if(!o[k]) o[k]=b[k]; return o}
 var D=blankData();
 try{var s=JSON.parse(localStorage.getItem(LS)||"null"); if(s&&s.habits) D=fill(s)}catch(e){}
@@ -674,7 +690,7 @@ function hideLock(){$("lock").classList.add("hide"); entry=""}
 function render(){
   $("dlabel").textContent=label(cur);
   $("next").disabled=cur>=today();
-  renderDrink(); renderCheckup(); renderTasks(); renderMeals(); renderCellar(); if(BOPEN&&!nDraft) renderBottle();
+  renderDrink(); renderCheckup(); renderTasks(); renderMeals(); renderCellar(); if(BOPEN&&!nDraft) renderBottle(); if(typeof renderCloset==="function"&&!$("v-closet").classList.contains("hide")) renderCloset(); if(WOPEN) renderCloth();
   $("syncInfo").textContent=lastSync?"마지막 동기화: "+new Date(lastSync).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"}):"아직 이번에 맞추지 않았어요";
 }
 function oldRender(){
@@ -1744,6 +1760,113 @@ function cSeed(){ if(cSeed.done) return; cSeed.done=1;
     chain.catch(function(){}).then(function(){ if(ok>have&&D.cellar[it.id]) setItem("cellar",it.id,Object.assign({},D.cellar[it.id],{img:1,imgN:Math.max(ok,(D.cellar[it.id].imgN||0)),imgRev:irev})); renderCellar(); if(BOPEN===it.id&&!nDraft) renderBottle() });
   }); renderCellar() }).catch(function(){});
 }
+/* ---------- 옷장: Claude가 등록한 옷으로 매일 코디 ---------- */
+var W_CAT=["상의","니트","아우터","하의","신발","기타"], W_IC={"상의":"👔","니트":"🧶","아우터":"🧥","하의":"👖","신발":"👞","기타":"🧢"};
+var wCat="all", WOPEN=null, WSEED=null, WWX=null, WSHUF=0, WMODE=null, WCOLOR={"화이트":"#f4f4f0","아이보리":"#efe8d6","라이트블루":"#a9c4e6","블루":"#3d6fb6","네이비":"#1f2a44","그레이":"#8d9299","차콜":"#3c3f44","블랙":"#16171a","베이지":"#d6c3a1","카멜":"#b8834a","브라운":"#6b4528","카키":"#7a7a52","올리브":"#5c6236","데님":"#4a6a96","버건디":"#6e1f2f","그린":"#2f6b4a","핑크":"#e7a8b8","옐로":"#e8c64a","오렌지":"#d9772e","레드":"#b3302f","퍼플":"#6a4a8a"};
+var W_NEUTRAL=["화이트","아이보리","라이트블루","네이비","그레이","차콜","블랙","베이지","카멜","브라운","카키","데님","올리브"];
+function clothes(){ return Object.keys(D.closet||{}).map(function(id){return Object.assign({id:id},D.closet[id])}).filter(function(c){return !c.del}) }
+function wWears(id){ var o=D.outfit||{}; return Object.keys(o).filter(function(d){ var r=o[d]; return r&&!r.del&&(r.items||[]).indexOf(id)>=0 }).sort() }
+function wHex(c){ return c.hex||WCOLOR[c.color]||"#556" }
+function wThumb(c,cls){ var im=bImg(c); return '<div class="'+(cls||"ph")+'">'+(im?'<img src="'+esc(im)+'" loading="lazy" alt="">':'<span style="font-size:30px">'+(W_IC[c.cat]||"👕")+'</span>')+'<i class="sw" style="background:'+wHex(c)+'"></i></div>' }
+/* 날씨: Open-Meteo (키 필요 없음), 하루 한 번 기기에 저장 */
+function wWeather(){
+  var k=LS+"-wx", t=today(); try{ var c=JSON.parse(localStorage.getItem(k)||"null"); if(c&&c.d===t&&Date.now()-c.at<3*3600e3){ WWX=c.w; return Promise.resolve(WWX) } }catch(e){}
+  return fetch("https://api.open-meteo.com/v1/forecast?latitude=37.506&longitude=127.06&hourly=temperature_2m,precipitation_probability&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&timezone=Asia%2FSeoul&forecast_days=1")
+    .then(function(r){return r.json()}).then(function(j){ var h=j.hourly, at=function(H){ var i=h.time.indexOf(t+"T"+(H<10?"0":"")+H+":00"); return i>=0?h.temperature_2m[i]:null };
+      WWX={min:j.daily.temperature_2m_min[0],max:j.daily.temperature_2m_max[0],am:at(8),pm:at(19),rain:j.daily.precipitation_probability_max[0],code:j.daily.weather_code[0]};
+      try{ localStorage.setItem(k,JSON.stringify({d:t,at:Date.now(),w:WWX})) }catch(e){} return WWX }).catch(function(){ return null });
+}
+function wxIc(c){ return c==null?"🌡️":c<=1?"☀️":c<=3?"⛅":c<=48?"🌫️":c<=67?"🌧️":c<=77?"🌨️":c<=82?"🌦️":c<=86?"🌨️":"⛈️" }
+/* 필요한 보온 합(상의+니트+아우터 warmth): 출근 시간 기온 기준 */
+function wNeed(w){ var t=w?(w.am!=null?w.am*0.6+w.max*0.4:(w.min+w.max)/2):15; return t>=25?1:t>=21?2:t>=17?3:t>=12?4:t>=8?5:t>=4?6:t>=0?7:8 }
+function wRng(s){ return function(){ s=(s*1103515245+12345)%2147483648; return s/2147483648 } }
+function wMode(){ if(WMODE) return WMODE; var d=new Date().getDay(); return d===0||d===6?"주말":"출근" }
+function wCombos(n){
+  var all=clothes(), by={}; W_CAT.forEach(function(c){by[c]=all.filter(function(x){return x.cat===c})});
+  if(!by["상의"].length||!by["하의"].length) return [];
+  var need=wNeed(WWX), mode=wMode(), tgt=mode==="출근"?2:1.4, rain=WWX&&WWX.rain>=60, t0=new Date(today()).getTime();
+  var seed=0; (today()+WSHUF).split("").forEach(function(ch){seed=(seed*31+ch.charCodeAt(0))%2147483647}); var rnd=wRng(seed||7);
+  var last={}; Object.keys(D.outfit||{}).forEach(function(d){ var r=D.outfit[d]; if(!r||r.del) return; var ago=Math.round((t0-new Date(d).getTime())/864e5); if(ago<0) return; (r.items||[]).forEach(function(id){ if(last[id]==null||ago<last[id]) last[id]=ago }) });
+  var jit={}; all.forEach(function(c){ jit[c.id]=rnd()*2.2 });
+  function sc(set){ var s=0, w=0, acc=0, cols={};
+    set.forEach(function(c){ if(!c) return; if(c.cat!=="하의"&&c.cat!=="신발") w+=(c.warmth||2); s-=Math.abs((c.formal||2)-tgt)*0.9; if(W_NEUTRAL.indexOf(c.color)<0) acc++; s+=jit[c.id];
+      var a=last[c.id]; if(a!=null) s-= a<=1?(c.cat==="신발"?1:4): a<=3?(c.cat==="신발"?0.3:1.6): a<=6?0.5:0 });
+    s-=Math.abs(w-need)*2.2; if(w<need-1) s-=4; if(acc>1) s-=3*(acc-1);
+    var top=set[0], bot=set[3]; if(top&&bot&&top.color===bot.color&&top.color!=="데님") s-=2.5;
+    if(set[1]&&set[2]&&set[1].color===set[2].color) s-=1; if(set[0]&&set[1]&&set[0].color===set[1].color) s-=1.5;
+    if(rain){ if(set[4]&&set[4].rain===false) s-=2.5; if(set[2]&&set[2].rain===false) s-=1.5 }
+    if(need>=6&&!set[2]) s-=5; if(need<=2&&(set[2]||set[1])) s-=1.5;
+    return s }
+  var res=[], mids=[null].concat(by["니트"]), outs=[null].concat(by["아우터"]), shoes=by["신발"].length?by["신발"]:[null];
+  by["상의"].forEach(function(a){ mids.forEach(function(m){ outs.forEach(function(o){ by["하의"].forEach(function(b){ shoes.forEach(function(s){ var set=[a,m,o,b,s]; res.push({set:set,s:sc(set)}) }) }) }) }) });
+  res.sort(function(x,y){return y.s-x.s});
+  var pick=[]; for(var i=0;i<res.length&&pick.length<n;i++){ var r=res[i]; if(pick.some(function(p){ return p.set[0]===r.set[0]||(p.set[3]===r.set[3]&&p.set[1]===r.set[1]&&p.set[2]===r.set[2]) })) continue; pick.push(r) }
+  for(i=0;i<res.length&&pick.length<n;i++) if(pick.indexOf(res[i])<0&&!pick.some(function(p){return p.set.join()===res[i].set.join()})) pick.push(res[i]);
+  return pick.map(function(p){ return p.set.filter(Boolean) });
+}
+function wName(c){ return c.name||[c.color,c.sub].filter(Boolean).join(" ")||c.cat }
+function renderCloset(){
+  var box=$("closetMain"); if(!box) return; var all=clothes(), t=today(), worn=(D.outfit||{})[t];
+  var h='<div class="chead"><div><h1>옷장</h1><small>'+all.length+'벌 · 비즈니스 캐주얼</small></div></div>';
+  var w=WWX; h+='<div class="card wxc"><div class="wx1"><span class="ic">'+wxIc(w&&w.code)+'</span><div><b>'+(w?Math.round(w.min)+'° / '+Math.round(w.max)+'°':'날씨 불러오는 중…')+'</b><small>'+(w?'출근길 '+(w.am!=null?Math.round(w.am)+'°':'-')+' · 퇴근길 '+(w.pm!=null?Math.round(w.pm)+'°':'-')+' · 비 '+(w.rain||0)+'%':'서울')+'</small></div>'+
+    '<div class="wmode">'+["출근","주말"].map(function(m){return '<button data-m="'+m+'" class="'+(wMode()===m?"on":"")+'">'+m+'</button>'}).join("")+'</div></div></div>';
+  if(!all.length){ h+='<div class="card empty">아직 옷이 없어요. Claude 대화에 옷 사진을 보내면 정리해서 넣어줄게요. 한 장에 한 벌씩, 자연광에서 찍으면 색이 정확해요.</div>'; box.innerHTML=h; wBind(box); return }
+  if(worn&&!worn.del){ var ws=(worn.items||[]).map(function(id){return D.closet[id]&&Object.assign({id:id},D.closet[id])}).filter(Boolean);
+    h+='<div class="wout on"><div class="wh"><b>오늘 입은 옷</b><button id="wUndo">취소</button></div><div class="wrow">'+ws.map(function(c){return '<button class="wit" data-w="'+c.id+'">'+wThumb(c)+'<span>'+esc(wName(c))+'</span></button>'}).join("")+'</div></div>' }
+  var cs=wCombos(3);
+  if(!cs.length) h+='<div class="card empty">조합을 만들려면 상의와 하의가 하나 이상 있어야 해요.</div>';
+  else { h+='<div class="wsec"><h3>오늘의 조합</h3><button id="wShuf">↻ 다른 조합</button></div>';
+    h+=cs.map(function(set,i){ return '<div class="wout"><div class="wh"><b>'+["추천 1","추천 2","추천 3"][i]+'</b><span class="pal">'+set.map(function(c){return '<i style="background:'+wHex(c)+'"></i>'}).join("")+'</span></div><div class="wrow">'+set.map(function(c){return '<button class="wit" data-w="'+c.id+'">'+wThumb(c)+'<span>'+esc(wName(c))+'</span></button>'}).join("")+'</div><button class="btn full wwear" data-set="'+set.map(function(c){return c.id}).join(",")+'">이걸로 입었어</button></div>' }).join("") }
+  var shop=(WSEED&&WSEED.shop)||[];
+  if(shop.length) h+='<div class="wsec"><h3>사면 조합이 늘어나는 옷</h3></div>'+shop.map(function(s){return '<div class="card wshop"><b>'+esc(s.title)+'</b>'+(s.price?'<span class="pr">'+esc(s.price)+'</span>':'')+'<p>'+esc(s.why||"")+'</p>'+(s.with?'<small>어울리는 내 옷 · '+esc(s.with)+'</small>':'')+'</div>'}).join("");
+  var cnt={}; all.forEach(function(c){cnt[c.cat]=(cnt[c.cat]||0)+1});
+  h+='<div class="wsec"><h3>내 옷</h3></div><div class="cchips"><button data-k="all" class="'+(wCat==="all"?"on":"")+'">전체 '+all.length+'</button>'+W_CAT.filter(function(c){return cnt[c]}).map(function(c){return '<button data-k="'+c+'" class="'+(wCat===c?"on":"")+'">'+W_IC[c]+' '+c+' '+cnt[c]+'</button>'}).join("")+'</div>';
+  var list=all.filter(function(c){return wCat==="all"||c.cat===wCat}).sort(function(a,b){ return W_CAT.indexOf(a.cat)-W_CAT.indexOf(b.cat)||(b.at||0)-(a.at||0) });
+  h+='<div class="cgrid">'+list.map(function(c){ var n=wWears(c.id).length; return '<button class="ccard" data-w="'+c.id+'">'+wThumb(c)+'<div class="bd"><div class="k">'+W_IC[c.cat]+' '+esc([c.cat,c.sub].filter(Boolean).join(" · "))+'</div><div class="n">'+esc(wName(c))+'</div><div class="st" style="color:var(--mut)">'+(n?n+'번 입음':'아직 안 입음')+'</div></div></button>' }).join("")+'</div>';
+  box.innerHTML=h; wBind(box);
+}
+function wBind(box){
+  Array.prototype.forEach.call(box.querySelectorAll(".wmode button"),function(b){b.onclick=function(){ WMODE=b.dataset.m; renderCloset() }});
+  Array.prototype.forEach.call(box.querySelectorAll(".cchips button"),function(b){b.onclick=function(){ wCat=b.dataset.k; renderCloset() }});
+  Array.prototype.forEach.call(box.querySelectorAll("[data-w]"),function(b){b.onclick=function(){ openCloth(b.dataset.w) }});
+  Array.prototype.forEach.call(box.querySelectorAll(".wwear"),function(b){b.onclick=function(){ setItem("outfit",today(),{items:b.dataset.set.split(","),mode:wMode()}); toast("오늘 옷을 기록했어요"); renderCloset(); window.scrollTo(0,0) }});
+  if($("wShuf")) $("wShuf").onclick=function(){ WSHUF++; renderCloset() };
+  if($("wUndo")) $("wUndo").onclick=function(){ setItem("outfit",today(),{del:true}); renderCloset() };
+}
+function openCloth(id){ WOPEN=id; $("wdView").classList.remove("hide"); $("wdView").scrollTop=0; renderCloth() }
+function closeCloth(){ WOPEN=null; $("wdView").classList.add("hide"); renderCloset() }
+function renderCloth(){
+  var c=D.closet[WOPEN]; if(!c){ closeCloth(); return } c=Object.assign({id:WOPEN},c); var ims=bImgs(c), wd=wWears(c.id);
+  var h='<div class="bdtop"><button id="wdBack">← 옷장</button><button id="wdDel" style="color:#ff9b8a">삭제</button></div>';
+  h+='<div class="bgal'+(ims.length===1?' one':'')+'">'+(ims.length?ims.map(function(u,i){return '<img src="'+esc(u)+'" data-z="'+i+'" alt="">'}).join(""):'<div class="noimg">'+(W_IC[c.cat]||"👕")+'</div>')+'</div>';
+  h+='<div class="binfo"><div style="font-size:12px;color:var(--mut)">'+W_IC[c.cat]+' '+esc([c.cat,c.sub].filter(Boolean).join(" · "))+'</div><h2>'+esc(wName(c))+'</h2>'+(c.brand?'<div class="o">'+esc(c.brand)+'</div>':'')+
+    '<div class="bdchips"><span><i class="dot" style="background:'+wHex(c)+'"></i>'+esc(c.color||"")+'</span>'+[c.pattern,c.material,"보온 "+"●●●●●".slice(0,c.warmth||2)+"○○○○○".slice(0,5-(c.warmth||2)),["","캐주얼","비즈니스 캐주얼","세미 포멀"][c.formal||2]].filter(Boolean).map(function(x){return '<span>'+esc(x)+'</span>'}).join("")+'</div></div>';
+  if(c.note) h+='<div class="bdsec"><h3>이 옷은</h3><p>'+esc(c.note)+'</p></div>';
+  if((c.pair||[]).length) h+='<div class="bdsec"><h3>잘 어울리는 조합</h3><p>'+esc(c.pair.join(" · "))+'</p></div>';
+  if(c.care) h+='<div class="bdsec"><h3>관리법</h3><p>'+esc(c.care)+'</p></div>';
+  h+='<div class="bdsec"><h3>입은 기록</h3><p>'+(wd.length?wd.length+'번 입었어요 · 마지막 '+wd[wd.length-1]:'아직 기록이 없어요')+'</p></div>';
+  h+='<div style="display:flex;gap:8px;margin:16px"><button class="btn ghost" id="wdDel2" style="flex:1;color:#ff9b8a">이 옷 삭제</button></div>';
+  $("wdView").innerHTML=h; $("wdBack").onclick=closeCloth;
+  Array.prototype.forEach.call($("wdView").querySelectorAll("[data-z]"),function(x){x.onclick=function(){ zoomOpen(ims,+x.dataset.z) }});
+  function del(){ if(!confirm("‘"+wName(c)+"’을 옷장에서 지울까요?")) return; setItem("closet",c.id,Object.assign({},D.closet[c.id],{del:true})); for(var i=0;i<Math.max(c.imgN||0,1);i++) api("/api/bottle?id="+bPid(c.id,i),{method:"DELETE"}).catch(function(){}); toast("삭제했어요"); closeCloth() }
+  $("wdDel").onclick=del; $("wdDel2").onclick=del;
+}
+/* Claude가 등록한 옷: 아직 없는 것만 넣고, rev가 오르면 정보 갱신, 사진은 /api/bottle 저장소에 올린다 */
+function wSeed(){ if(wSeed.done) return; wSeed.done=1;
+  openEnc("/books/closet-seed.enc").then(function(j){ WSEED=j; (j.items||[]).forEach(function(it){
+    var cur=D.closet[it.id], imgs=it.imgs||[];
+    if(cur&&cur.del) return;
+    if(!cur){ setItem("closet",it.id,Object.assign({},it.rec,{img:0,imgN:0,rev:it.rev||1})); cur=D.closet[it.id] }
+    else if((it.rev||0)>(cur.rev||0)) setItem("closet",it.id,Object.assign({},cur,it.rec,{img:cur.img,imgN:cur.imgN,imgRev:cur.imgRev,rev:it.rev}));
+    var have=Math.max(cur.imgN||0,cur.img?1:0), irev=it.imgRev||0; if(irev>(cur.imgRev||0)) have=0;
+    if(imgs.length<=have) return;
+    imgs.forEach(function(d,i){ if(i>=have) bLocal[bPid(it.id,i)]=d });
+    var chain=Promise.resolve(), ok=have;
+    imgs.forEach(function(d,i){ if(i<have) return; chain=chain.then(function(){ return api("/api/bottle",{body:{id:bPid(it.id,i),img:d,noAi:true}}).then(function(r){ if(r._s===200){ ok=i+1; delete bLocal[bPid(it.id,i)] } else throw 0 }) }) });
+    chain.catch(function(){}).then(function(){ if(ok>have&&D.closet[it.id]) setItem("closet",it.id,Object.assign({},D.closet[it.id],{img:1,imgN:Math.max(ok,D.closet[it.id].imgN||0),imgRev:irev})); renderCloset() });
+  }); renderCloset() }).catch(function(){});
+}
+function loadCloset(){ renderCloset(); wWeather().then(function(){ renderCloset() }) }
 /* 표현 사전 */
 function dNorm(t){ return String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase() }
 function renderDict(){
@@ -1775,12 +1898,12 @@ function renderDict(){
 }
 /* 회화 이미지가 아직 없으면 기본 실루엣/배너 숨김 */
 document.addEventListener("error",function(e){ var t=e.target; if(!t||t.tagName!=="IMG"||t.src.indexOf("/img/talk/")<0||/none\.svg$/.test(t.src)) return; if(t.classList.contains("tbanner")) t.style.display="none"; else t.src="/img/talk/none.svg" },true);
-var TITLES={today:"음주일지",meal:"식사",read:"독서",zh:"중국어",health:"건강",set:"설정"};
+var TITLES={today:"음주일지",closet:"옷장",meal:"식사",read:"독서",zh:"중국어",health:"건강",set:"설정"};
 Array.prototype.forEach.call(document.querySelectorAll("nav button"),function(b){b.onclick=function(){
   var v=b.dataset.v;
   document.querySelectorAll("nav button").forEach(function(x){x.classList.toggle("on",x===b)});
-  ["today","meal","read","zh","health","set"].forEach(function(x){$("v-"+x).classList.toggle("hide",x!==v)});
-  $("title").textContent=TITLES[v]; window.scrollTo(0,0); if(v==="read") loadShelf(); if(v==="zh") loadZh(); else if(typeof tLeave==="function"&&TMODE!=="idle"){ tLeave(); if(TE&&TI>=0){ TMODE="pause" } }
+  ["today","closet","meal","read","zh","health","set"].forEach(function(x){$("v-"+x).classList.toggle("hide",x!==v)});
+  $("title").textContent=TITLES[v]; window.scrollTo(0,0); if(v==="read") loadShelf(); if(v==="closet") loadCloset(); if(v==="zh") loadZh(); else if(typeof tLeave==="function"&&TMODE!=="idle"){ tLeave(); if(TE&&TI>=0){ TMODE="pause" } }
 }});
 $("lockMe").onclick=function(){ if(!confirm("이 기기를 잠글까요? 다음에 열 때 PIN을 다시 넣어야 해요.")) return;
   api("/api/auth",{body:{action:"logout"}}).then(function(){showLock()})};
@@ -1795,7 +1918,7 @@ function pull(){
   return api("/api/data").then(function(j){
     if(j._s===401) return showLock();
     if(j._s!==200){syncLabel("오프라인 · 기기에 저장됨"); return}
-    mergeIn(j); saveLocal(); lastSync=Date.now(); render(); flushImgs(); loadAdvice(); cSeed();
+    mergeIn(j); saveLocal(); lastSync=Date.now(); render(); flushImgs(); loadAdvice(); cSeed(); wSeed();
     if(hasDirty) return push(); syncLabel("동기화됨");
   }).catch(function(){syncLabel("오프라인 · 기기에 저장됨")});
 }
