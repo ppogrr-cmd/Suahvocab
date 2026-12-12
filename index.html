@@ -379,7 +379,7 @@ details[open] summary{margin-bottom:10px}
 nav{position:fixed;left:0;right:0;bottom:0;width:100%;box-sizing:border-box;z-index:30;transform:translateZ(0);background:rgba(15,27,45,.96);backdrop-filter:blur(10px);
   border-top:1px solid var(--line);display:flex;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
 nav button{flex:1;min-width:0;padding:8px 0;font-size:12px;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:3px}
-nav button .ic{font-size:21px}
+nav button .ic{font-size:21px;height:24px;display:flex;align-items:center;justify-content:center}
 nav button.on{color:var(--tx)}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--card2);padding:10px 16px;
   border-radius:12px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:60}
@@ -552,8 +552,8 @@ nav button.on{color:var(--tx)}
 </main></section>
 
 <nav>
-  <button data-v="today" class="on"><span class="ic">🍷</span>음주일지</button>
-  <button data-v="closet"><span class="ic">👔</span>드레스룸</button>
+  <button data-v="today" class="on"><span class="ic"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 3h11l-.3 4.6a5.2 5.2 0 0 1-10.4 0z"/><path d="M12 13v7M8.5 21h7"/></svg></span>음주일지</button>
+  <button data-v="closet"><span class="ic"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.8 6.2A2.2 2.2 0 1 1 12 8.4v1.8"/><path d="M12 10.2 3.4 16.6a1.2 1.2 0 0 0 .7 2.2h15.8a1.2 1.2 0 0 0 .7-2.2z"/></svg></span>드레스룸</button>
   <button data-v="read"><span class="ic">❏</span>독서</button>
   <button data-v="zh"><span class="ic">中</span>중국어</button>
   <button data-v="health"><span class="ic">♥︎</span>건강</button>
