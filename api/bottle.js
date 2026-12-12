@@ -28,7 +28,7 @@ export default async function handler(req, res) {
     if (req.method === "GET") {
       const v = await kv(["GET", key]);
       if (!v) return res.status(404).end();
-      res.setHeader("Content-Type", "image/jpeg");
+      const mt = /^data:(image\/\w+);base64,/.exec(String(v)); res.setHeader("Content-Type", mt ? mt[1] : "image/jpeg");
       res.setHeader("Cache-Control", "private, max-age=31536000, immutable");
       return res.status(200).send(Buffer.from(String(v).replace(/^data:image\/\w+;base64,/, ""), "base64"));
     }

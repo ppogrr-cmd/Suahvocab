@@ -385,7 +385,7 @@ nav button.on{color:var(--tx)}
   border-radius:12px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:60}
 .toast.on{opacity:1}
 .drhero{position:relative;border-radius:18px;overflow:hidden;margin:4px 0 12px;background:linear-gradient(135deg,#2a2118,#14100c);border:1px solid #4a3b28;min-height:96px}
-.drhero img{display:block;width:100%;aspect-ratio:16/7;object-fit:cover}
+.drhero img{display:block;width:100%;aspect-ratio:16/7;object-fit:cover;filter:brightness(.72) contrast(1.08)}
 .drhero img+.drin{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(transparent,rgba(12,9,6,.88) 38%)}
 .drin{padding:14px 14px 12px}.drin small{display:block;font-family:Georgia,"AppleMyungjo","Nanum Myeongjo",serif;letter-spacing:.18em;font-size:10px;color:#c9a86a;margin-bottom:8px}
 .drw{display:flex;align-items:center;gap:10px}.drw .ic{font-size:28px}.drw b{display:block;font-size:16px;color:#f5ecdc;font-family:Georgia,"AppleMyungjo","Nanum Myeongjo",serif}.drw span{font-size:12px;color:#cdbb9c}
@@ -405,11 +405,15 @@ nav button.on{color:var(--tx)}
 .drbt{display:flex;gap:6px;margin-top:10px}.drbt button{flex:1;padding:8px 0;border-radius:9px;background:var(--card2);font-size:13px;color:var(--tx)}.drbt .drok{background:rgba(201,168,106,.18);color:#e8d6b0}
 .drn{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid #c9a86a;color:#c9a86a;display:flex;align-items:center;justify-content:center;font-family:Georgia,serif}
 .drfoot{color:var(--mut);font-size:12px;text-align:center;margin:12px 0}
-.board{display:grid;grid-template-columns:1.2fr 1fr;grid-template-rows:repeat(4,1fr);gap:2px;aspect-ratio:1/1.15;background:#f4f2ed;border-radius:14px;padding:10px 8px}
-.board .bi{overflow:hidden;min-height:0;min-width:0;display:flex;align-items:center;justify-content:center;padding:0}
-.board .bi img{width:100%;height:100%;object-fit:contain;filter:brightness(1.08);mix-blend-mode:multiply;transform:scale(1.12)}.board .bi span{font-size:34px}
+.board{display:grid;grid-template-columns:1.2fr 1fr;grid-template-rows:repeat(4,1fr);gap:6px;aspect-ratio:1/1.15;border-radius:14px;padding:12px 10px;background:radial-gradient(120% 80% at 50% 40%,#1c1712,#0a0806 75%);border:1px solid #2a221a;box-shadow:inset 0 0 50px rgba(0,0,0,.7)}
+.board .bi{position:relative;min-height:0;min-width:0;display:flex;align-items:center;justify-content:center;padding:0;background:radial-gradient(ellipse 58% 62% at 50% 40%,rgba(255,224,170,.17),rgba(255,224,170,.05) 55%,transparent 75%),radial-gradient(ellipse 40% 9% at 50% 93%,rgba(255,220,160,.20),transparent 80%)}
+.board .bi img{position:relative;width:100%;height:100%;object-fit:contain;transform:scale(1.08);filter:drop-shadow(0 8px 10px rgba(0,0,0,.65))}
+.board .bi span{font-size:34px}
 .blist{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.blist button{display:flex;align-items:center;gap:5px;background:var(--card2);border-radius:999px;padding:5px 10px;font-size:12px;color:var(--tx)}.blist i{width:9px;height:9px;border-radius:50%;flex:none}
 .drlook .dlh b{font-size:18px}
+.ccard .ph,.wit .ph,.drth .ph{background:radial-gradient(ellipse 70% 65% at 50% 40%,#2b241c,#100d0a 80%)!important}
+.ccard .ph img,.drth .ph img{object-fit:contain!important;filter:drop-shadow(0 6px 8px rgba(0,0,0,.6))}
+.bgal img{background:radial-gradient(ellipse 70% 65% at 50% 40%,#2b241c,#100d0a 80%);object-fit:contain}
 </style>
 </head>
 <body>
