@@ -1762,7 +1762,7 @@ function cSeed(){ if(cSeed.done) return; cSeed.done=1;
 }
 /* ---------- 옷장: Claude가 등록한 옷으로 매일 코디 ---------- */
 var W_CAT=["상의","니트","아우터","하의","신발","기타"], W_IC={"상의":"👔","니트":"🧶","아우터":"🧥","하의":"👖","신발":"👞","기타":"🧢"};
-var wCat="all", WOPEN=null, WSEED=null, WWX=null, WSHUF=0, WMODE=null, WCOLOR={"화이트":"#f4f4f0","아이보리":"#efe8d6","라이트블루":"#a9c4e6","블루":"#3d6fb6","네이비":"#1f2a44","그레이":"#8d9299","차콜":"#3c3f44","블랙":"#16171a","베이지":"#d6c3a1","카멜":"#b8834a","브라운":"#6b4528","카키":"#7a7a52","민트":"#7db1b3","블루그레이":"#62778b","올리브":"#5c6236","데님":"#4a6a96","버건디":"#6e1f2f","그린":"#2f6b4a","핑크":"#e7a8b8","옐로":"#e8c64a","오렌지":"#d9772e","레드":"#b3302f","퍼플":"#6a4a8a"};
+var wCat="all", WOPEN=null, WSEED=null, WWX=null, WSHUF=0, WMODE=null, WCOLOR={"화이트":"#f4f4f0","아이보리":"#efe8d6","라이트블루":"#a9c4e6","블루":"#3d6fb6","네이비":"#1f2a44","그레이":"#8d9299","차콜":"#3c3f44","블랙":"#16171a","베이지":"#d6c3a1","카멜":"#b8834a","브라운":"#6b4528","카키":"#7a7a52","민트":"#7db1b3","블루그레이":"#62778b","올리브":"#5c6236","데님":"#4a6a96","버건디":"#6e1f2f","그린":"#2f6b4a","핑크":"#e7a8b8","옐로":"#f5d21c","오렌지":"#d9772e","레드":"#b3302f","퍼플":"#6a4a8a"};
 var W_NEUTRAL=["블루그레이","화이트","아이보리","라이트블루","네이비","그레이","차콜","블랙","베이지","카멜","브라운","카키","데님","올리브"];
 function clothes(){ return Object.keys(D.closet||{}).map(function(id){return Object.assign({id:id},D.closet[id])}).filter(function(c){return !c.del}) }
 function wWears(id){ var o=D.outfit||{}; return Object.keys(o).filter(function(d){ var r=o[d]; return r&&!r.del&&(r.items||[]).indexOf(id)>=0 }).sort() }
