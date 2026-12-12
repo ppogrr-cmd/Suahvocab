@@ -414,6 +414,23 @@ nav button.on{color:var(--tx)}
 .ccard .ph,.wit .ph,.drth .ph{background:radial-gradient(ellipse 70% 65% at 50% 40%,#2b241c,#100d0a 80%)!important}
 .ccard .ph img,.drth .ph img{object-fit:contain!important;filter:drop-shadow(0 6px 8px rgba(0,0,0,.6))}
 .bgal img{background:radial-gradient(ellipse 70% 65% at 50% 40%,#2b241c,#100d0a 80%);object-fit:contain}
+.clast{display:flex;gap:14px;width:100%;text-align:left;background:radial-gradient(120% 90% at 20% 40%,#211a13,#0d0a08 80%);border:1px solid #2e261d;border-radius:16px;padding:14px;margin-bottom:12px;color:var(--tx)}
+.cart{position:relative;display:flex;align-items:flex-end;justify-content:center;background:radial-gradient(ellipse 60% 55% at 50% 38%,rgba(255,224,170,.18),rgba(255,224,170,.04) 60%,transparent 78%),radial-gradient(ellipse 38% 7% at 50% 94%,rgba(255,220,160,.22),transparent 80%);aspect-ratio:3/5}
+.cart img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 8px 10px rgba(0,0,0,.7))}
+.cart.photo{padding:10% 12% 12%}.cart.photo img{object-fit:cover;border-radius:10px;box-shadow:0 6px 16px rgba(0,0,0,.6)}
+.cart span{font-size:40px;align-self:center}
+.cart.big{flex:none;width:38%}
+.clast .cbd{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}
+.clast em{font-style:normal;font-size:11px;letter-spacing:.08em;color:#c9a86a}.clast b{font-size:19px;line-height:1.3;margin-top:4px;font-family:Georgia,"AppleMyungjo","Nanum Myeongjo",serif}
+.clast small{color:var(--mut);font-size:12px;margin-top:4px}.clast .cmeta{font-size:12px;color:#cdbb9c;margin-top:8px}.clast .st{margin-top:4px}
+.clast p{font-size:13px;line-height:1.55;margin:8px 0 0;color:#ddd;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.cshelf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 8px;background:linear-gradient(#120e0b,#0a0806);border:1px solid #2a221a;border-radius:16px;padding:14px 10px 6px}
+@media(min-width:700px){.cshelf{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.cbot{position:relative;display:flex;flex-direction:column;align-items:stretch;min-width:0;color:var(--tx);padding-bottom:8px}
+.cbot .cart{border-bottom:5px solid #3a2a1c;box-shadow:0 6px 8px -4px rgba(0,0,0,.8)}
+.cbot .cnm{font-size:12.5px;font-weight:700;line-height:1.3;margin-top:8px;text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cbot .cmt{font-size:11px;color:var(--mut);text-align:center;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cbot .cn{position:absolute;top:4px;right:4px;font-size:10px;background:rgba(201,168,106,.85);color:#1d150c;border-radius:6px;padding:1px 5px}
 </style>
 </head>
 <body>
@@ -1674,24 +1691,33 @@ function bShort(b){ var a=b.ai||{}; return b.name||a.short||a.nameKo||a.nameOrig
 function bAbv(a){ var m=String((a||{}).abv||"").match(/[\d.,]+/); return m?m[0].replace(",","."):"" }
 var BMORE=false;
 function starTxt(v){ var r=Math.round(v); return "★★★★★".slice(0,r)+"☆☆☆☆☆".slice(0,5-r) }
+function cArt(b){ var k=b.id+"a"; return bLocal[k]||(b.artRev?"/api/bottle?id="+k+"&v="+b.artRev:"") }
+function cPic(b,cls){ var art=cArt(b), im=bImg(b); return '<div class="'+cls+(art?'':' photo')+'">'+(art?'<img src="'+esc(art)+'" alt="">':im?'<img src="'+esc(im)+'" loading="lazy" alt="">':'<span>'+bIc((b.ai||{}).kind)+'</span>')+'</div>' }
+function cDate(d){ var p=(d||"").split("-"); return p.length===3?(+p[1])+"월 "+(+p[2])+"일":"" }
 function renderCellar(){
   var box=$("cellarMain"); if(!box) return;
   var all=bottles(), kinds={}; all.forEach(function(b){var k=(b.ai&&b.ai.kind)||"기타"; kinds[k]=(kinds[k]||0)+1});
-  var nTimes=all.reduce(function(a,b){return a+(b.notes||[]).length},0), cs={}; all.forEach(function(b){ if(b.ai&&b.ai.country) cs[b.ai.country]=1 });
+  var cs={}; all.forEach(function(b){ if(b.ai&&b.ai.country) cs[b.ai.country]=1 });
+  var t=today(), ym=t.slice(0,7), yy=t.slice(0,4), nM=0, nY=0;
+  all.forEach(function(b){ var ds=(b.notes||[]).map(function(n){return n.date}).filter(Boolean); if(!ds.length) ds=[bLast(b)]; ds.forEach(function(d){ if(d.slice(0,7)===ym) nM++; if(d.slice(0,4)===yy) nY++ }) });
   var q=cQ.trim().toLowerCase();
-  var list=all.filter(function(b){ var a=b.ai||{}; return (cKind==="all"||(a.kind||"기타")===cKind) && (!q||[bName(b),a.nameOrig,a.producer,a.country,a.region,a.style,a.base].join(" ").toLowerCase().indexOf(q)>=0) })
-    .sort(function(x,y){ return bLast(y).localeCompare(bLast(x)) || (y.at||0)-(x.at||0) });
-  var h='<div class="chead"><div><small>마신 술 '+all.length+'종 · 감상 '+nTimes+'번 · '+Object.keys(cs).length+'개국</small></div></div>';
+  var sorted=all.slice().sort(function(x,y){ return bLast(y).localeCompare(bLast(x)) || (y.at||0)-(x.at||0) });
+  var list=sorted.filter(function(b){ var a=b.ai||{}; return (cKind==="all"||(a.kind||"기타")===cKind) && (!q||[bName(b),a.nameOrig,a.producer,a.country,a.region,a.style,a.base].join(" ").toLowerCase().indexOf(q)>=0) });
+  var h='<div class="drhero"><img src="/img/cellar.jpg" alt="" onerror="this.remove()"><div class="drin"><div class="drw"><div><b>이번 달 '+nM+'병</b><span>올해 '+nY+'병 · 지금까지 '+all.length+'종 · '+Object.keys(cs).length+'개국</span></div></div></div></div>';
   if(all.length){
-    h+='<div class="cchips"><button data-k="all" class="'+(cKind==="all"?"on":"")+'">전체 '+all.length+'</button>'+Object.keys(kinds).sort(function(a,b){return kinds[b]-kinds[a]}).map(function(k){return '<button data-k="'+esc(k)+'" class="'+(cKind===k?"on":"")+'">'+bIc(k)+' '+esc(k)+' '+kinds[k]+'</button>'}).join("")+'</div>';
-    h+='<input class="csearch" id="cQ" type="search" placeholder="이름·생산자·국가·품종으로 찾기" value="'+esc(cQ)+'">';
-    h+=list.length?'<div class="cgrid">'+list.map(function(b){ var a=b.ai||{}, im=bImg(b), sv=bStars(b), n=bImgs(b).length;
-      return '<button class="ccard" data-b="'+b.id+'"><div class="ph">'+(im?'<img src="'+esc(im)+'" loading="lazy" alt="">':bIc(a.kind))+((b.notes||[]).length>1?'<span class="badge">'+b.notes.length+'번</span>':'')+(n>1?'<span class="badge ph2">📷'+n+'</span>':'')+'</div><div class="bd"><div class="k">'+bIc(a.kind)+' '+esc([typeOf(a)==="기타"?a.kind:typeOf(a),a.country,a.vintage].filter(Boolean).join(" · ")||"정보 없음")+'</div><div class="n">'+esc(bShort(b))+'</div><div class="st">'+(sv?starTxt(sv):'<span style="color:var(--mut)">감상 전</span>')+(a.rarity?'<span class="rar" style="float:right;font-size:11px">'+"◆".repeat(a.rarity)+'</span>':'')+'</div></div></button>' }).join("")+'</div>':'<div class="card empty">해당하는 술이 없어요.</div>';
+    var f=sorted[0], fa=f.ai||{}, fn=(f.notes||[]).slice().sort(function(x,y){return (y.date||"").localeCompare(x.date||"")})[0]||{}, fs=bStars(f);
+    h+='<button class="clast" data-b="'+f.id+'">'+cPic(f,"cart big")+'<div class="cbd"><em>최근에 마신 술</em><b>'+esc(bShort(f))+'</b><small>'+esc([typeOf(fa)==="기타"?fa.kind:typeOf(fa),fa.country,fa.vintage].filter(Boolean).join(" · "))+'</small>'+
+      '<div class="cmeta">'+esc([cDate(bLast(f)),fn.place,fn.with].filter(Boolean).join(" · "))+'</div>'+(fs?'<div class="st">'+starTxt(fs)+'</div>':'')+
+      '<p>'+esc(fn.memo||fa.summary||"")+'</p></div></button>';
+    h+='<div class="cchips"><button data-k="all" class="'+(cKind==="all"?"on":"")+'">전체 '+all.length+'</button>'+Object.keys(kinds).sort(function(a,b){return kinds[b]-kinds[a]}).map(function(k){return '<button data-k="'+esc(k)+'" class="'+(cKind===k?"on":"")+'">'+esc(k)+' '+kinds[k]+'</button>'}).join("")+'</div>';
+    if(all.length>6) h+='<input class="csearch" id="cQ" type="search" placeholder="이름·생산자·국가·품종으로 찾기" value="'+esc(cQ)+'">';
+    h+=list.length?'<div class="cshelf">'+list.map(function(b){ var a=b.ai||{}, n=(b.notes||[]).length;
+      return '<button class="cbot" data-b="'+b.id+'">'+cPic(b,"cart")+(n>1?'<span class="cn">'+n+'번</span>':'')+'<div class="cnm">'+esc(bShort(b))+'</div><div class="cmt">'+esc([a.country,a.vintage].filter(Boolean).join(" · "))+'</div></button>' }).join("")+'</div>':'<div class="card empty">해당하는 술이 없어요.</div>';
   } else h+='<div class="card empty">아직 기록이 없어요. Claude 대화에 마신 술 라벨 사진을 보내면 정리해서 넣어줄게요.</div>';
   box.innerHTML=h;
   Array.prototype.forEach.call(box.querySelectorAll(".cchips button"),function(b){b.onclick=function(){cKind=b.dataset.k; renderCellar()}});
   if($("cQ")) $("cQ").oninput=function(){ cQ=this.value; var pos=this.selectionStart; renderCellar(); var i=$("cQ"); i.focus(); try{i.setSelectionRange(pos,pos)}catch(e){} };
-  Array.prototype.forEach.call(box.querySelectorAll(".ccard"),function(b){b.onclick=function(){ openBottle(b.dataset.b) }});
+  Array.prototype.forEach.call(box.querySelectorAll("[data-b]"),function(b){b.onclick=function(){ openBottle(b.dataset.b) }});
 }
 $("bFile").onchange=function(){ var f=this.files[0]; this.value=""; if(!f) return; toast("사진 줄이는 중…"); resize(f).then(function(d){ bNew(d,"") }).catch(function(){ toast("사진을 읽지 못했어요") }) };
 function bNew(img,name){
@@ -1781,6 +1807,7 @@ function cSeed(){ if(cSeed.done) return; cSeed.done=1;
     if(cur&&cur.del) return;
     if(!cur){ setItem("cellar",it.id,Object.assign({},it.rec,{img:0,imgN:0})); cur=D.cellar[it.id] }
     else if((it.rev||0)>(cur.rev||0)) setItem("cellar",it.id,Object.assign({},cur,{ai:it.rec.ai,rev:it.rev}));
+    if(it.art&&(it.artRev||0)>(cur.artRev||0)){ var ak=it.id+"a"; bLocal[ak]=it.art; api("/api/bottle",{body:{id:ak,img:it.art,noAi:true}}).then(function(r){ if(r._s===200&&D.cellar[it.id]){ setItem("cellar",it.id,Object.assign({},D.cellar[it.id],{artRev:it.artRev})); delete bLocal[ak]; renderCellar() } }).catch(function(){}) }
     var have=Math.max(cur.imgN||0,cur.img?1:0), irev=it.imgRev||0;
     if(irev>(cur.imgRev||0)) have=0;
     if(imgs.length<=have) return;
@@ -1952,6 +1979,7 @@ function wSeed(){ if(wSeed.done) return; wSeed.done=1;
     if(cur&&cur.del) return;
     if(!cur){ setItem("closet",it.id,Object.assign({},it.rec,{img:0,imgN:0,rev:it.rev||1})); cur=D.closet[it.id] }
     else if((it.rev||0)>(cur.rev||0)) setItem("closet",it.id,Object.assign({},cur,it.rec,{img:cur.img,imgN:cur.imgN,imgRev:cur.imgRev,rev:it.rev}));
+    if(it.art&&(it.artRev||0)>(cur.artRev||0)){ var ak=it.id+"a"; bLocal[ak]=it.art; api("/api/bottle",{body:{id:ak,img:it.art,noAi:true}}).then(function(r){ if(r._s===200&&D.cellar[it.id]){ setItem("cellar",it.id,Object.assign({},D.cellar[it.id],{artRev:it.artRev})); delete bLocal[ak]; renderCellar() } }).catch(function(){}) }
     var have=Math.max(cur.imgN||0,cur.img?1:0), irev=it.imgRev||0; if(irev>(cur.imgRev||0)) have=0;
     if(imgs.length<=have) return;
     imgs.forEach(function(d,i){ if(i>=have) bLocal[bPid(it.id,i)]=d });
