@@ -1810,9 +1810,9 @@ function wLast(){ var t0=new Date(today()).getTime(), last={};
 /* 가능한 모든 조합 [상의, 니트, 아우터, 하의, 신발] — 옷 목록이 바뀔 때만 다시 만든다 */
 function wPool(){ var all=clothes(), sig=all.map(function(c){return c.id}).join();
   if(wPool.sig===sig) return wPool.sets; var by={}; W_CAT.forEach(function(c){by[c]=all.filter(function(x){return x.cat===c})});
-  var sets=[]; if(by["상의"].length&&by["하의"].length){ var mids=[null].concat(by["니트"]), outs=[null].concat(by["아우터"]), shoes=by["신발"].length?by["신발"]:[null];
+  var sets=[]; if(by["상의"].length&&by["하의"].length){ var mids=[null].concat(by["니트"]), outs=[null].concat(by["아우터"]), shoes=[null];
     by["상의"].forEach(function(a){ mids.forEach(function(m){ outs.forEach(function(o){ by["하의"].forEach(function(b){ shoes.forEach(function(s){ sets.push([a,m,o,b,s]) }) }) }) }) }) }
-  wPool.sig=sig; wPool.sets=sets; return sets }
+  wPool.sig=sig; wPool.sets=sets; wPool.shoes=by["신발"]; return sets }
 function wScorer(o){ var need=o.need, mode=o.mode, tgt=o.tgt, rain=o.rain, jit=o.jit||{}, last=o.last||{};
   return function(set){ var s=0, w=0, acc=0;
     for(var i=0;i<5;i++){ var c=set[i]; if(!c) continue; if(i!==3&&i!==4) w+=(c.warmth||2); s-=Math.abs((c.formal||2)-tgt)*(i===2&&mode==="출근"?1.5:0.9); if(W_NEUTRAL.indexOf(c.color)<0) acc++; s+=jit[c.id]||0;
@@ -1830,6 +1830,7 @@ function wScorer(o){ var need=o.need, mode=o.mode, tgt=o.tgt, rain=o.rain, jit=o
     if(mid){ if(hT) s-=4; if(/맨투맨|스웨트/.test(ts)) s-=3; if(/터틀넥/.test(ms)&&/셔츠|폴로|후드|터틀|모크|카라/.test(ts)) s-=6; if(/터틀|모크/.test(ts)&&!/카디건/.test(ms)) s-=3 }
     if(mode==="출근"){ if(bot&&/이지|밴딩|조거|스웨트/.test(bot.sub||"")) s-=3; if(hT||/맨투맨|스웨트셔츠/.test(ts)) s-=3; if(hO) s-=2; if(/기능성/.test(ts)) s-=2 }
     if(bot&&bot.set&&!(out&&out.set===bot.set)){ s-=1.5; if(bot.pattern&&!/무지/.test(bot.pattern)) s-=3 } /* 정장 바지만 따로 */
+    var sh=set[4]; if(sh){ if(sh.color==="브라운"&&bot&&bot.color==="블랙") s-=2; if((sh.formal||2)<=1&&((out&&out.set)||(bot&&bot.set))) s-=3; if((sh.formal||2)>=3&&mode==="주말"&&!(out&&out.set)) s-=1 }
     if(rain&&out&&out.rain) s+=1.5; if(need>=7&&(!out||(out.warmth||2)<4)) s-=4; if(need>=5&&!out) s-=3;
     return s } }
 function wRank(sets,score,k){ var res=new Array(sets.length); for(var i=0;i<sets.length;i++) res[i]={set:sets[i],s:score(sets[i])}; res.sort(function(x,y){return y.s-x.s}); return k?res.slice(0,k):res }
@@ -1837,9 +1838,11 @@ function wRank(sets,score,k){ var res=new Array(sets.length); for(var i=0;i<sets
 function wLooks(){ var sets=wPool(); if(!sets.length) return [];
   var all=clothes(), need=wNeed(WWX), mode=wMode(), base=mode==="출근"?2:1.4, rain=!!(WWX&&WWX.rain>=60), last=wLast();
   var seed=0; (today()+WSHUF).split("").forEach(function(ch){seed=(seed*31+ch.charCodeAt(0))%2147483647}); var rnd=wRng(seed||7), jit={}; all.forEach(function(c){ jit[c.id]=rnd()*1.4 });
-  var o={need:need,mode:mode,rain:rain,jit:jit,last:last}, top=wRank(sets,wScorer(Object.assign({tgt:base+0.4},o)),4000);
-  var A=top[0].set, sB=wScorer(Object.assign({tgt:base-0.6},o));
-  var rest=top.slice(1).map(function(r){return {set:r.set,s:sB(r.set)}}).sort(function(x,y){return y.s-x.s});
+  var o={need:need,mode:mode,rain:rain,jit:jit,last:last}, sA=wScorer(Object.assign({tgt:base+0.4},o)), sB=wScorer(Object.assign({tgt:base-0.6},o)), shoes=wPool.shoes||[];
+  function shod(set,sc){ if(!shoes.length) return {set:set,s:sc(set)}; var best=null; shoes.forEach(function(x){ var t=set.slice(0,4).concat([x]), v=sc(t); if(!best||v>best.s) best={set:t,s:v} }); return best }
+  var top=wRank(sets,sA,4000).map(function(r){return shod(r.set,sA)}).sort(function(x,y){return y.s-x.s});
+  var A=top[0].set;
+  var rest=top.slice(1).map(function(r){return shod(r.set,sB)}).sort(function(x,y){return y.s-x.s});
   var B=null; for(var i=0;i<rest.length&&!B;i++){ var r=rest[i].set, same=0; for(var j=0;j<4;j++) if(r[j]&&r[j]===A[j]) same++; if(same<=1&&r[0]!==A[0]) B=r }
   if(!B&&rest.length) B=rest[0].set;
   return [A,B].filter(Boolean).map(function(s){ return s.filter(Boolean) }) }
