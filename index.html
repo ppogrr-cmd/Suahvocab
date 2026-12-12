@@ -405,6 +405,11 @@ nav button.on{color:var(--tx)}
 .drbt{display:flex;gap:6px;margin-top:10px}.drbt button{flex:1;padding:8px 0;border-radius:9px;background:var(--card2);font-size:13px;color:var(--tx)}.drbt .drok{background:rgba(201,168,106,.18);color:#e8d6b0}
 .drn{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid #c9a86a;color:#c9a86a;display:flex;align-items:center;justify-content:center;font-family:Georgia,serif}
 .drfoot{color:var(--mut);font-size:12px;text-align:center;margin:12px 0}
+.board{display:grid;grid-template-columns:1.2fr 1fr;grid-template-rows:repeat(4,1fr);gap:2px;aspect-ratio:1/1.15;background:#f4f2ed;border-radius:14px;padding:10px 8px}
+.board .bi{overflow:hidden;min-height:0;min-width:0;display:flex;align-items:center;justify-content:center;padding:0}
+.board .bi img{width:100%;height:100%;object-fit:contain;filter:brightness(1.08);mix-blend-mode:multiply;transform:scale(1.12)}.board .bi span{font-size:34px}
+.blist{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.blist button{display:flex;align-items:center;gap:5px;background:var(--card2);border-radius:999px;padding:5px 10px;font-size:12px;color:var(--tx)}.blist i{width:9px;height:9px;border-radius:50%;flex:none}
+.drlook .dlh b{font-size:18px}
 </style>
 </head>
 <body>
@@ -1856,16 +1861,22 @@ function wToss(){ var all=clothes(), t=today(), out=[], seen={};
   if(days.length>=20&&days[0]<=wAdd(t,-45)) all.forEach(function(c){ if(seen[c.id]||!ok(c)||c.cat==="넥타이") return; var w=wWears(c.id); if(!w.length||w[w.length-1]<wAdd(t,-60)){ out.push({c:c,tag:"60일 미착용",why:"두 달 넘게 고르지 않았어요. 계절이 안 맞는 옷이면 ‘계속 입을래’로 넘겨 두세요."}) } });
   return out }
 function wShop(){ var t=today(); return ((WSEED&&WSEED.shop)||[]).filter(function(s){ var k=wDress("shop:"+s.id); return !k.bought&&!(k.skip&&k.skip>=t) }) }
-function wLookCard(set,i,mode){ var w=0; set.forEach(function(c){ if(c.cat!=="하의"&&c.cat!=="신발") w+=(c.warmth||2) });
+function wBoard(set){ var by={}; set.forEach(function(c){ by[c.cat]=by[c.cat]||c });
+  var top=set.filter(function(c){return c.cat==="상의"})[0], mid=set.filter(function(c){return c.cat==="니트"})[0], out=set.filter(function(c){return c.cat==="아우터"})[0], bot=set.filter(function(c){return c.cat==="하의"})[0], sho=set.filter(function(c){return c.cat==="신발"})[0];
+  var layers=[out,mid,top].filter(Boolean), main=layers[0], R=layers.slice(1).reverse(); if(sho) R.push(sho);
+  function cell(c,st){ var im=bImg(c); return '<button class="bi" data-w="'+c.id+'" style="'+st+'">'+(im?'<img src="'+esc(im)+'" alt="'+esc(wName(c))+'">':'<span>'+(W_IC[c.cat]||"👕")+'</span>')+'</button>' }
+  var h='<div class="board">'+(main?cell(main,"grid-column:1;grid-row:1/3"):'')+(bot?cell(bot,"grid-column:1;grid-row:3/5"):'');
+  var n=R.length, r=1; R.forEach(function(c,i){ var span=n===1?4:n===2?2:(i===n-1?2:1); h+=cell(c,"grid-column:2;grid-row:"+r+"/"+(r+span)); r+=span });
+  return h+'</div>' }
+function wList(set){ return '<div class="blist">'+set.map(function(c){return '<button data-w="'+c.id+'"><i style="background:'+wHex(c)+'"></i>'+esc(wName(c))+'</button>'}).join("")+'</div>' }
+function wLookCard(set,i,mode){
   var mood=i===0?(mode==="출근"?"단정하게":"깔끔하게"):(mode==="출근"?"편안하게":"느슨하게");
-  return '<div class="drlook"><div class="dlh"><div><em>LOOK '+(i===0?"I":"II")+'</em><b>'+mood+'</b></div><span class="pal">'+set.map(function(c){return '<i style="background:'+wHex(c)+'"></i>'}).join("")+'</span></div>'+
-    '<div class="wrow">'+set.map(function(c){return '<button class="wit" data-w="'+c.id+'">'+wThumb(c)+'<span>'+esc(wName(c))+'</span></button>'}).join("")+'</div>'+
-    '<div class="dlf">보온 '+wDots(Math.round(w*5/Math.max(8,w)))+' · '+esc(set.map(function(c){return c.color}).filter(function(x,j,a){return x&&a.indexOf(x)===j}).join("·"))+'</div>'+
+  return '<div class="drlook"><div class="dlh"><b>'+(i===0?"①":"②")+' '+mood+'</b></div>'+wBoard(set)+wList(set)+
     '<button class="btn full wwear" data-set="'+set.map(function(c){return c.id}).join(",")+'">이걸로 입을게</button></div>' }
 function renderCloset(){
   var box=$("closetMain"); if(!box) return; var all=clothes(), t=today(), worn=(D.outfit||{})[t], w=WWX, mode=wMode();
   var dn=new Date(), wk=["일","월","화","수","목","금","토"][dn.getDay()];
-  var h='<div class="drhero"><img src="/img/dressroom.jpg" alt="" onerror="this.remove()"><div class="drin"><small>THE GENTLEMAN’S DRESSING ROOM</small>'+
+  var h='<div class="drhero"><img src="/img/dressroom.jpg" alt="" onerror="this.remove()"><div class="drin">'+
     '<div class="drw"><span class="ic">'+wxIc(w&&w.code)+'</span><div><b>'+(dn.getMonth()+1)+'월 '+dn.getDate()+'일 '+wk+'요일</b><span>'+(w?Math.round(w.min)+'° / '+Math.round(w.max)+'° · 출근길 '+(w.am!=null?Math.round(w.am)+'°':'-')+' · 비 '+(w.rain||0)+'%':'날씨 불러오는 중…')+'</span></div>'+
     '<div class="wmode">'+["출근","주말"].map(function(m){return '<button data-m="'+m+'" class="'+(mode===m?"on":"")+'">'+m+'</button>'}).join("")+'</div></div></div></div>';
   var toss=wToss(), shop=wShop();
@@ -1873,10 +1884,10 @@ function renderCloset(){
   if(!all.length){ h+='<div class="card empty">아직 옷이 없어요. Claude 대화에 옷 사진을 보내면 정리해서 넣어줄게요.</div>'; box.innerHTML=h; wBind(box); return }
   if(WTAB==="today"){
     if(worn&&!worn.del){ var ws=(worn.items||[]).map(function(id){return D.closet[id]&&Object.assign({id:id},D.closet[id])}).filter(Boolean);
-      h+='<div class="drlook on"><div class="dlh"><div><em>TODAY</em><b>오늘의 착장</b></div><button id="wUndo">다시 고르기</button></div><div class="wrow">'+ws.map(function(c){return '<button class="wit" data-w="'+c.id+'">'+wThumb(c)+'<span>'+esc(wName(c))+'</span></button>'}).join("")+'</div></div>' }
+      h+='<div class="drlook on"><div class="dlh"><b>오늘 입은 옷</b><button id="wUndo">다시 고르기</button></div>'+wBoard(ws)+wList(ws)+'</div>' }
     else { var ls=wLooks();
       if(!ls.length) h+='<div class="card empty">조합을 만들려면 상의와 하의가 하나 이상 있어야 해요.</div>';
-      else h+='<p class="drlead">오늘 날씨와 최근에 입은 옷을 보고 두 벌을 골랐어요. 마음에 드는 쪽을 골라 주세요.</p>'+ls.map(function(s,i){return wLookCard(s,i,mode)}).join("")+'<button class="drmore" id="wShuf">↻ 다른 두 벌 보기</button>' }
+      else h+=''+ls.map(function(s,i){return wLookCard(s,i,mode)}).join("")+'<button class="drmore" id="wShuf">↻ 다른 두 벌 보기</button>' }
     var tn=toss.length, sn=shop.length; if(tn||sn) h+='<div class="drnote">'+(tn?'<button data-t="toss">정리해 볼 옷 '+tn+'벌 ›</button>':'')+(sn?'<button data-t="shop">들이면 좋은 옷 '+sn+'벌 ›</button>':'')+'</div>';
   } else if(WTAB==="toss"){
     h+='<p class="drlead">겹치는 옷, 낡은 옷, 출근룩과 거리가 먼 옷, 오래 안 입은 옷을 골랐어요. 정리할지는 직접 정해 주세요.</p>';
