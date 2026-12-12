@@ -1841,6 +1841,7 @@ function renderCloth(){
   h+='<div class="bgal'+(ims.length===1?' one':'')+'">'+(ims.length?ims.map(function(u,i){return '<img src="'+esc(u)+'" data-z="'+i+'" alt="">'}).join(""):'<div class="noimg">'+(W_IC[c.cat]||"👕")+'</div>')+'</div>';
   h+='<div class="binfo"><div style="font-size:12px;color:var(--mut)">'+W_IC[c.cat]+' '+esc([c.cat,c.sub].filter(Boolean).join(" · "))+'</div><h2>'+esc(wName(c))+'</h2>'+(c.brand?'<div class="o">'+esc(c.brand)+'</div>':'')+
     '<div class="bdchips"><span><i class="dot" style="background:'+wHex(c)+'"></i>'+esc(c.color||"")+'</span>'+[c.pattern,c.material,"보온 "+"●●●●●".slice(0,c.warmth||2)+"○○○○○".slice(0,5-(c.warmth||2)),["","캐주얼","비즈니스 캐주얼","세미 포멀"][c.formal||2]].filter(Boolean).map(function(x){return '<span>'+esc(x)+'</span>'}).join("")+'</div></div>';
+  if(c.brand||c.size) h+='<div class="bdsec"><h3>쇼핑 참고</h3><div class="bdkv">'+(c.brand?'<span>브랜드</span><span>'+esc(c.brand)+'</span>':'')+'<span>사이즈</span><span>'+esc(c.size||"아직 몰라요")+'</span></div></div>';
   if(c.note) h+='<div class="bdsec"><h3>이 옷은</h3><p>'+esc(c.note)+'</p></div>';
   if((c.pair||[]).length) h+='<div class="bdsec"><h3>잘 어울리는 조합</h3><p>'+esc(c.pair.join(" · "))+'</p></div>';
   if(c.care) h+='<div class="bdsec"><h3>관리법</h3><p>'+esc(c.care)+'</p></div>';
@@ -1863,7 +1864,7 @@ function wSeed(){ if(wSeed.done) return; wSeed.done=1;
     imgs.forEach(function(d,i){ if(i>=have) bLocal[bPid(it.id,i)]=d });
     var chain=Promise.resolve(), ok=have;
     imgs.forEach(function(d,i){ if(i<have) return; chain=chain.then(function(){ return api("/api/bottle",{body:{id:bPid(it.id,i),img:d,noAi:true}}).then(function(r){ if(r._s===200){ ok=i+1; delete bLocal[bPid(it.id,i)] } else throw 0 }) }) });
-    chain.catch(function(){}).then(function(){ if(ok>have&&D.closet[it.id]) setItem("closet",it.id,Object.assign({},D.closet[it.id],{img:1,imgN:Math.max(ok,D.closet[it.id].imgN||0),imgRev:irev})); renderCloset() });
+    chain.catch(function(){}).then(function(){ if(ok>have&&D.closet[it.id]){ var cc=D.closet[it.id], reset=irev>(cc.imgRev||0), oldN=cc.imgN||0; setItem("closet",it.id,Object.assign({},cc,{img:1,imgN:reset?ok:Math.max(ok,oldN),imgRev:irev})); if(reset) for(var q=ok;q<oldN;q++) api("/api/bottle?id="+bPid(it.id,q),{method:"DELETE"}).catch(function(){}) } renderCloset() });
   }); renderCloset() }).catch(function(){});
 }
 function loadCloset(){ renderCloset(); wWeather().then(function(){ renderCloset() }) }
