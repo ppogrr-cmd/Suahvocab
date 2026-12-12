@@ -1791,7 +1791,7 @@ function wCombos(n){
   function sc(set){ var s=0, w=0, acc=0, cols={};
     set.forEach(function(c){ if(!c) return; if(c.cat!=="하의"&&c.cat!=="신발") w+=(c.warmth||2); s-=Math.abs((c.formal||2)-tgt)*0.9; if(W_NEUTRAL.indexOf(c.color)<0) acc++; s+=jit[c.id];
       var a=last[c.id]; if(a!=null) s-= a<=1?(c.cat==="신발"?1:4): a<=3?(c.cat==="신발"?0.3:1.6): a<=6?0.5:0 });
-    s-=Math.abs(w-need)*2.2; if(w<need-1) s-=4; if(acc>1) s-=3*(acc-1);
+    s-=Math.abs(w-need)*2.2; if(w<need-1) s-=4; if(acc>1) s-=3*(acc-1); var pat=set.filter(function(c){return c&&c.pattern&&!/무지|와플/.test(c.pattern)}).length; if(pat>1) s-=3*(pat-1);
     var top=set[0], bot=set[3]; if(top&&bot&&top.color===bot.color&&top.color!=="데님") s-=2.5;
     if(set[1]&&set[2]&&set[1].color===set[2].color) s-=1; if(set[0]&&set[1]&&set[0].color===set[1].color) s-=1.5;
     if(rain){ if(set[4]&&set[4].rain===false) s-=2.5; if(set[2]&&set[2].rain===false) s-=1.5 }
