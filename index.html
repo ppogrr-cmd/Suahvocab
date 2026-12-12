@@ -1746,7 +1746,7 @@ function bindNoteForm(bid){
 }
 /* Claude가 대신 등록해 준 술: 처음 동기화 뒤 한 번, 아직 없는 것만 넣는다 */
 function cSeed(){ if(cSeed.done) return; cSeed.done=1;
-  openEnc("/books/cellar-seed.enc").then(function(j){ (j.items||[]).forEach(function(it){
+  openEnc("/books/cellar-seed.enc?t="+Date.now()).then(function(j){ (j.items||[]).forEach(function(it){
     var cur=D.cellar[it.id], imgs=it.imgs||(it.img?[it.img]:[]);
     if(cur&&cur.del) return;
     if(!cur){ setItem("cellar",it.id,Object.assign({},it.rec,{img:0,imgN:0})); cur=D.cellar[it.id] }
@@ -1854,7 +1854,7 @@ function renderCloth(){
 }
 /* Claude가 등록한 옷: 아직 없는 것만 넣고, rev가 오르면 정보 갱신, 사진은 /api/bottle 저장소에 올린다 */
 function wSeed(){ if(wSeed.done) return; wSeed.done=1;
-  openEnc("/books/closet-seed.enc").then(function(j){ WSEED=j; (j.items||[]).forEach(function(it){
+  openEnc("/books/closet-seed.enc?t="+Date.now()).then(function(j){ WSEED=j; (j.items||[]).forEach(function(it){
     var cur=D.closet[it.id], imgs=it.imgs||[];
     if(cur&&cur.del) return;
     if(!cur){ setItem("closet",it.id,Object.assign({},it.rec,{img:0,imgN:0,rev:it.rev||1})); cur=D.closet[it.id] }
